@@ -411,7 +411,7 @@ export function ActivateMembershipPage() {
         <div className="container account-header-inner">
           <a className="account-brand" href={ROUTES.home}>
             <span className="brand-symbol"><BrandMark /></span>
-            <span>Agentic Wellness IA</span>
+            <span>Agentic Wellness AI</span>
           </a>
           <div className="account-controls">
             <button className="language-control" type="button" onClick={toggleLanguage} aria-label={c.language}>

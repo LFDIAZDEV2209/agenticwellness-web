@@ -40,7 +40,7 @@ export function PatientChannelPage() {
               <BrandMark />
             </span>
             <span>
-              Agentic Wellness IA
+              Agentic Wellness AI
             </span>
           </a>
           <div className="account-controls">

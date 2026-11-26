@@ -139,7 +139,7 @@ export function ResetPasswordPage() {
         <div className="container account-header-inner">
           <a className="account-brand" href={ROUTES.home}>
             <span className="brand-symbol"><BrandMark /></span>
-            <span>Agentic Wellness IA</span>
+            <span>Agentic Wellness AI</span>
           </a>
           <button className="language-control" type="button" onClick={toggleLanguage} aria-label={c.language}>
             <Icon name="globe" size={17} />
