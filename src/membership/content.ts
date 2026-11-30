@@ -10,14 +10,14 @@ export interface ModuleContent {
 
 export const membershipContent = {
   es: {
-    metaTitle: "Membresía Agentic Wellness IA | Programa de bienestar",
+    metaTitle: "Membresía Agentic Wellness AI | Programa de bienestar",
     home: "Ir al inicio",
     backSite: "Volver a la web",
     close: "Cerrar",
     language: "Cambiar a inglés",
     light: "Activar modo claro",
     dark: "Activar modo oscuro",
-    eyebrow: "PROGRAMA Agentic Wellness IA",
+    eyebrow: "PROGRAMA Agentic Wellness AI",
     hero: {
       title: ["Una membresía.", "Todo el acompañamiento."],
       description:
@@ -36,7 +36,7 @@ export const membershipContent = {
       plan: "Cómo quieres pagar",
       included: "Todo esto está incluido",
       includedHint:
-        "El monitoreo inteligente depende de los dispositivos compatibles de cada persona. Agentic Wellness IA extrae y organiza sus datos. La app no realiza mediciones.",
+        "El monitoreo inteligente depende de los dispositivos compatibles de cada persona. Agentic Wellness AI extrae y organiza sus datos. La app no realiza mediciones.",
       includedTag: "Incluido",
       recurring: "al año",
       recurringMonth: "por mes",
@@ -66,7 +66,7 @@ export const membershipContent = {
         icon: "pulse",
         name: "Monitoreo inteligente",
         description:
-          "Reúne en la app los datos de tus dispositivos compatibles. Agentic Wellness IA extrae la información de esos dispositivos.",
+          "Reúne en la app los datos de tus dispositivos compatibles. Agentic Wellness AI extrae la información de esos dispositivos.",
       },
       {
         id: "medication",
@@ -174,10 +174,18 @@ export const membershipContent = {
     },
     paidDemo: {
       description: "Confirma un pago simulado con un correo del buzón de pruebas. No se realizará ningún cobro.",
+      stagingDescription: "Confirma un pago simulado con tu correo habilitado para esta prueba. No se realizará ningún cobro.",
+      recipientNotEnabled: "Este correo no está habilitado para la prueba de staging.",
       email: "Correo electrónico",
       confirm: "Confirmar pago simulado",
+      startTrial: "Iniciar prueba de demostración",
+      trialStatus: "En prueba",
+      inactiveHint: "Esta membresía de demostración no tiene acceso al contenido premium. No se hizo ningún cargo real.",
+      eventError: "No pudimos actualizar la membresía. Intenta de nuevo.",
+      eventConflict: "La membresía cambió. Revisa el estado actualizado antes de continuar.",
       receiptTitle: "Revisa tu correo",
       receiptHint: "Solicitamos un enlace de bienvenida al buzón de pruebas. Ábrelo para continuar la activación.",
+      stagingReceiptHint: "Solicitamos el correo de bienvenida. Cuando llegue, abre el enlace en tu teléfono para continuar en la app.",
       receiptAmount: "Monto confirmado",
       recovering: "Buscando tu comprobante…",
       resend: "Reenviar correo de bienvenida",
@@ -206,9 +214,9 @@ export const membershipContent = {
     },
     legalTitle: "Sobre este programa",
     legal:
-      "Agentic Wellness IA ofrece información general de bienestar y acompañamiento. Actualmente la plataforma no cuenta con profesionales de la salud que atiendan directamente. Antes de seguir las sugerencias de alimentación, revísalas con un profesional de la salud habilitado de tu elección. El registro y sus alertas son informativos. Consulta a tu profesional de la salud o farmacéutico antes de cambiar tu plan. Los impuestos de venta se calculan al pagar según tu estado. La disponibilidad del servicio SOS depende de la cobertura y de acuerdos con terceros. En una emergencia llama al 911. Precios en dólares (USD).",
+      "Agentic Wellness AI ofrece información general de bienestar y acompañamiento. Actualmente la plataforma no cuenta con profesionales de la salud que atiendan directamente. Antes de seguir las sugerencias de alimentación, revísalas con un profesional de la salud habilitado de tu elección. El registro y sus alertas son informativos. Consulta a tu profesional de la salud o farmacéutico antes de cambiar tu plan. Los impuestos de venta se calculan al pagar según tu estado. La disponibilidad del servicio SOS depende de la cobertura y de acuerdos con terceros. En una emergencia llama al 911. Precios en dólares (USD).",
     whatsappMessage(selection: string, amount: string): string {
-      return `Hola, quiero contratar la membresía Agentic Wellness IA: ${selection}. Cargo estimado hoy: ${amount}.`;
+      return `Hola, quiero contratar la membresía Agentic Wellness AI: ${selection}. Cargo estimado hoy: ${amount}.`;
     },
     aria: {
       dueToday: "Cargo de hoy",
@@ -216,14 +224,14 @@ export const membershipContent = {
     currency: "USD",
   },
   en: {
-    metaTitle: "Agentic Wellness IA Membership | Wellbeing program",
+    metaTitle: "Agentic Wellness AI Membership | Wellbeing program",
     home: "Go to home",
     backSite: "Back to site",
     close: "Close",
     language: "Switch to Spanish",
     light: "Switch to light mode",
     dark: "Switch to dark mode",
-    eyebrow: "Agentic Wellness IA PROGRAM",
+    eyebrow: "Agentic Wellness AI PROGRAM",
     hero: {
       title: ["One membership.", "Complete guidance."],
       description:
@@ -242,7 +250,7 @@ export const membershipContent = {
       plan: "How would you like to pay",
       included: "Everything included",
       includedHint:
-        "Smart monitoring depends on each person's compatible devices. Agentic Wellness IA extracts and organizes their data. The app does not take measurements.",
+        "Smart monitoring depends on each person's compatible devices. Agentic Wellness AI extracts and organizes their data. The app does not take measurements.",
       includedTag: "Included",
       recurring: "a year",
       recurringMonth: "per month",
@@ -272,7 +280,7 @@ export const membershipContent = {
         icon: "pulse",
         name: "Smart monitoring",
         description:
-          "Brings data from your compatible devices into the app. Agentic Wellness IA extracts that data from your devices.",
+          "Brings data from your compatible devices into the app. Agentic Wellness AI extracts that data from your devices.",
       },
       {
         id: "medication",
@@ -379,10 +387,18 @@ export const membershipContent = {
     },
     paidDemo: {
       description: "Confirm a simulated payment with an address from the test inbox. No charge will be made.",
+      stagingDescription: "Confirm a simulated payment with the email address approved for this test. You won’t be charged.",
+      recipientNotEnabled: "This email address isn’t enabled for the staging test.",
       email: "Email",
       confirm: "Confirm simulated payment",
+      startTrial: "Start demo trial",
+      trialStatus: "Trial",
+      inactiveHint: "This demo membership does not have access to premium content. No real charge was made.",
+      eventError: "We couldn’t update the membership. Try again.",
+      eventConflict: "The membership changed. Check the latest status before continuing.",
       receiptTitle: "Check your email",
       receiptHint: "We requested a welcome link for the test inbox. Open it to continue activation.",
+      stagingReceiptHint: "We requested your welcome email. When it arrives, open the link on your phone to continue in the app.",
       receiptAmount: "Confirmed amount",
       recovering: "Finding your receipt…",
       resend: "Resend welcome email",
@@ -411,9 +427,9 @@ export const membershipContent = {
     },
     legalTitle: "About this program",
     legal:
-      "Agentic Wellness IA offers general wellness information and support. The platform currently has no health professionals providing direct care. Before following the eating suggestions, review them with a qualified health professional of your choice. The record and its alerts are informational. Check with your health professional or pharmacist before changing your plan. Sales taxes are calculated at checkout based on your state. SOS availability depends on coverage and third-party agreements. In an emergency, call 911. Prices in US dollars (USD).",
+      "Agentic Wellness AI offers general wellness information and support. The platform currently has no health professionals providing direct care. Before following the eating suggestions, review them with a qualified health professional of your choice. The record and its alerts are informational. Check with your health professional or pharmacist before changing your plan. Sales taxes are calculated at checkout based on your state. SOS availability depends on coverage and third-party agreements. In an emergency, call 911. Prices in US dollars (USD).",
     whatsappMessage(selection: string, amount: string): string {
-      return `Hi, I would like to join the Agentic Wellness IA membership: ${selection}. Estimated charge today: ${amount}.`;
+      return `Hi, I would like to join the Agentic Wellness AI membership: ${selection}. Estimated charge today: ${amount}.`;
     },
     aria: {
       dueToday: "Charge today",

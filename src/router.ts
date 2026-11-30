@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PAID_WELCOME_PATHS } from "./account/paidWelcomePaths";
 
 /** Rutas de la web. Sin dependencias: History API + `popstate`. */
 export const ROUTES = {
@@ -6,8 +7,8 @@ export const ROUTES = {
   deleteAccount: "/eliminar-cuenta",
   resetPassword: "/recuperar-cuenta",
   resetPasswordEnglish: "/recover-account",
-  activateMembership: "/activar-membresia",
-  activateMembershipEnglish: "/activate-membership",
+  activateMembership: PAID_WELCOME_PATHS.es,
+  activateMembershipEnglish: PAID_WELCOME_PATHS.en,
   membership: "/membresia",
   patientChannel: "/atencion-a-la-persona",
 } as const;
@@ -15,6 +16,11 @@ export const ROUTES = {
 function normalize(pathname: string): string {
   const clean = pathname.replace(/\/+$/, "");
   return clean === "" ? "/" : clean;
+}
+
+export function isPaidWelcomePath(pathname: string): boolean {
+  const path = normalize(pathname);
+  return path === ROUTES.activateMembership || path === ROUTES.activateMembershipEnglish;
 }
 
 const LEGACY_PATIENT_CHANNEL = "/atencion-al-paciente";

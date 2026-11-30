@@ -27,14 +27,14 @@ export interface PatientChannelContent {
 }
 
 const es: PatientChannelContent = {
-  metaTitle: "Atención a la persona por WhatsApp | Agentic Wellness IA",
+  metaTitle: "Atención a la persona por WhatsApp | Agentic Wellness AI",
   metaDescription:
-    "Información sobre el canal oficial de WhatsApp de Agentic Wellness IA para personas inscritas, cómo vincular el número, cómo darte de baja con SALIR o STOP y cómo se protege tu privacidad.",
+    "Información sobre el canal oficial de WhatsApp de Agentic Wellness AI para personas inscritas, cómo vincular el número, cómo darte de baja con SALIR o STOP y cómo se protege tu privacidad.",
   home: "Ir al inicio",
   eyebrow: "Canal de atención",
   title: "Atención a la persona por WhatsApp",
   intro:
-    "Este es el canal oficial de WhatsApp de Agentic Wellness IA para acompañar a las personas inscritas. Es un canal de seguimiento y educación, no un canal de ventas ni de promociones.",
+    "Este es el canal oficial de WhatsApp de Agentic Wellness AI para acompañar a las personas inscritas. Es un canal de seguimiento y educación, no un canal de ventas ni de promociones.",
   sections: [
     {
       title: "Para qué usamos este canal",
@@ -81,19 +81,19 @@ const es: PatientChannelContent = {
   noteTitle: "Una urgencia no se atiende por WhatsApp",
   note: "Si tienes dolor en el pecho, dificultad para respirar, desmayo o cualquier signo de emergencia, contacta de inmediato a los servicios de emergencia de tu país. Este canal no es un servicio de urgencias ni de monitoreo en tiempo real.",
   legal:
-    "Canal oficial del programa Agentic Wellness IA. Titular de la cuenta de WhatsApp Business: Fya Tech SAS. Este sitio y el canal se rigen por las políticas de WhatsApp Business y por nuestras políticas de privacidad.",
+    "Canal oficial del programa Agentic Wellness AI. Titular de la cuenta de WhatsApp Business: Fya Tech SAS. Este sitio y el canal se rigen por las políticas de WhatsApp Business y por nuestras políticas de privacidad.",
   back: "Volver al inicio",
 };
 
 const en: PatientChannelContent = {
-  metaTitle: "Personal support via WhatsApp | Agentic Wellness IA",
+  metaTitle: "Personal support via WhatsApp | Agentic Wellness AI",
   metaDescription:
-    "Information about the official Agentic Wellness IA WhatsApp channel for enrolled people, how to link your number, how to opt out with SALIR or STOP, and how your privacy is protected.",
+    "Information about the official Agentic Wellness AI WhatsApp channel for enrolled people, how to link your number, how to opt out with SALIR or STOP, and how your privacy is protected.",
   home: "Go to home",
   eyebrow: "Care channel",
   title: "Personal support via WhatsApp",
   intro:
-    "This is the official Agentic Wellness IA WhatsApp channel for enrolled people. It provides support and education, with no sales or promotions.",
+    "This is the official Agentic Wellness AI WhatsApp channel for enrolled people. It provides support and education, with no sales or promotions.",
   sections: [
     {
       title: "What we use this channel for",
@@ -140,7 +140,7 @@ const en: PatientChannelContent = {
   noteTitle: "An emergency is not handled over WhatsApp",
   note: "If you have chest pain, difficulty breathing, fainting or any emergency sign, contact your local emergency services immediately. This channel is not an emergency service or real-time monitoring.",
   legal:
-    "Official channel of the Agentic Wellness IA program. WhatsApp Business account holder: Fya Tech SAS. This site and the channel follow the WhatsApp Business policies and our privacy policies.",
+    "Official channel of the Agentic Wellness AI program. WhatsApp Business account holder: Fya Tech SAS. This site and the channel follow the WhatsApp Business policies and our privacy policies.",
   back: "Back to home",
 };
 
