@@ -2,8 +2,8 @@ import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { LandingPage } from "./landing/LandingPage";
 import { PreferencesProvider } from "./i18n/Preferences";
-import { paidActivationDemoConfigured } from "./membership/paidActivationDemo";
-import { ROUTES, usePathname } from "./router";
+import { paidActivationDemoConfigured, paidWelcomeNativeEnabled } from "./membership/paidActivationDemo";
+import { isPaidWelcomePath, ROUTES, usePathname } from "./router";
 import "./styles/index.css";
 // Orden de hojas heredado: programs.css va después de index.css.
 import "./styles/programs.css";
@@ -20,9 +20,14 @@ const ResetPasswordPage = lazy(() =>
     default: m.ResetPasswordPage,
   })),
 );
-const ActivateMembershipPage = import.meta.env.DEV && paidActivationDemoConfigured
+const ActivateMembershipPage = !paidWelcomeNativeEnabled && import.meta.env.DEV && paidActivationDemoConfigured
   ? lazy(() => import("./account/ActivateMembershipPage").then((m) => ({
       default: m.ActivateMembershipPage,
+    })))
+  : null;
+const PaidWelcomeFallbackPage = paidWelcomeNativeEnabled
+  ? lazy(() => import("./account/PaidWelcomeFallbackPage").then((m) => ({
+      default: m.PaidWelcomeFallbackPage,
     })))
   : null;
 // La membresía es un micro-frontend igual: chunk y CSS independientes.
@@ -41,15 +46,11 @@ const PatientChannelPage = lazy(() =>
 
 function Router() {
   const pathname = usePathname();
-  if (
-    ActivateMembershipPage &&
-    (pathname === ROUTES.activateMembership || pathname === ROUTES.activateMembershipEnglish)
-  ) {
-    return (
-      <Suspense fallback={null}>
-        <ActivateMembershipPage />
-      </Suspense>
-    );
+  if (isPaidWelcomePath(pathname)) {
+    const WelcomePage = PaidWelcomeFallbackPage || ActivateMembershipPage;
+    if (WelcomePage) {
+      return <Suspense fallback={null}><WelcomePage /></Suspense>;
+    }
   }
   if (pathname === ROUTES.resetPassword || pathname === ROUTES.resetPasswordEnglish) {
     return (
@@ -80,6 +81,17 @@ function Router() {
     );
   }
   return <LandingPage />;
+}
+
+if (paidWelcomeNativeEnabled && isPaidWelcomePath(window.location.pathname)) {
+  // El fallback no prepara ni consume la invitación en el navegador.
+  if (window.location.hash || window.location.search) {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+  const referrer = document.createElement("meta");
+  referrer.name = "referrer";
+  referrer.content = "no-referrer";
+  document.head.append(referrer);
 }
 
 createRoot(document.getElementById("root")!).render(

@@ -1,0 +1,65 @@
+# Prueba de bienvenida por correo de Agentic Wellness AI
+
+La landing pública y el checkout por defecto conservan su comportamiento. El
+checkout conectado solo se habilita en el build de staging con
+`VITE_PAID_ACTIVATION_DEMO=true` y sin pasarela configurada. Solicita únicamente
+el correo y no realiza cargos ni recoge datos de tarjeta.
+
+## Configurar el entorno
+
+Compila y sirve el sitio de staging bajo su propio origen HTTPS. Si
+`/api/auth/` se enruta al Gateway desde ese mismo host, no es necesario
+configurar una URL distinta. Si el Gateway tiene otro origen, define
+`VITE_GATEWAY_BASE_URL` como su origen HTTPS y permite el origen web en CORS.
+
+```sh
+VITE_PAID_ACTIVATION_DEMO=true npm run build -- --mode staging
+```
+
+En **Auth de staging**, configura lo siguiente:
+
+- `PaidActivationDemo__Enabled=true` y `PaidActivationDemo__WebBaseUrl` con
+  el origen HTTPS donde se sirven las rutas de bienvenida.
+- `PaidActivationDemo__AllowedEmails__0` con la dirección exacta del
+  destinatario de la prueba. Agrega índices para otros destinatarios
+  aprobados. No se crea un registro de compra para correos no autorizados.
+- `Email__Provider=Smtp`, `Email__SmtpHost`, `Email__SmtpPort` y
+  `Email__SmtpUseSsl=true`. Configura `Email__From` con el remitente
+  verificado, y las credenciales SMTP en el gestor de secretos del backend.
+  La web nunca recibe las credenciales SMTP.
+- `Email__FromName=Agentic Wellness AI` y
+  `Email__Transactional__Name=Agentic Wellness AI` para usar el nombre
+  del sitio en el remitente y en el cuerpo.
+- `DataProtection__KeyRingPath` como anillo de claves persistente,
+  compartido entre las réplicas de Auth del entorno.
+
+Usa Mailpit para el ensayo local. Para probar con tu correo real, usa
+el relay SMTP autorizado de staging en vez de Mailpit. No actives el
+pago simulado en producción.
+
+## Comprobar la entrega
+
+1. En staging, abre **Membresía**, selecciona un plan y elige **Continuar a la
+   demostración**. Confirma un pago simulado con el correo autorizado.
+2. **Revisa tu correo** confirma que Auth aceptó la compra y solicitó el
+   envío. La prueba de entrega efectiva es encontrar el mensaje en el
+   buzón destinatario, con el asunto **Te damos la bienvenida a Agentic Wellness
+   AI** y el botón **Abrir la app**. Para un buzón externo, comprueba también
+   spam o cuarentena si el relay aceptó el correo y no aparece en la bandeja.
+3. Conserva la pestaña del comprobante si necesitas reenviar. El reenvío
+   usa la clave opaca de esa compra e invalida el enlace anterior.
+4. Valida el botón en un teléfono con la app instalada y verifica que
+   entre al flujo de cuenta y objetivo. Hace falta publicar los archivos
+   de asociación de iOS y Android en `.well-known` en ese mismo origen
+   y usar builds firmados para ese host. El build genera AASA y genera
+   `assetlinks.json` si configuras `PAID_WELCOME_ANDROID_SHA256` con la
+   huella de la firma. Sirve ambos como JSON con 200 directo y sin redirección.
+5. Si la app no está instalada, se muestra el fallback. Las URL
+   `VITE_IOS_APP_STORE_URL` y `VITE_ANDROID_PLAY_STORE_URL` son opcionales
+   hasta que existan fichas. No se reenvía el token a ninguna tienda.
+
+`node e2e/paid-welcome-web.mjs` verifica checkout, comprobante, reenvío y
+fallback de tiendas. Usa un Gateway simulado en esa prueba web. Para verificar
+entrega real vía SMTP en un entorno local, ejecuta el ensayo integrado de la
+app `e2e/paid-welcome-integration.mjs` con un checkout conectado, Auth,
+API, Gateway, PostgreSQL y Mailpit.
