@@ -4,20 +4,22 @@ export interface LiveCheckoutAttempt {
   paymentId: string;
   plan: PlanId;
   email: string;
+  memberName: string;
   language: "es" | "en";
   trial: false;
   checkoutKey: string;
 }
 
-export type LiveCheckoutResult = "accepted" | "recipientNotEnabled" | "rate" | "paymentError";
+export type LiveCheckoutResult = { supportReference: string } | "recipientNotEnabled" | "rate" | "paymentError";
 
 export async function requestLivePaidWelcome(
   attempt: LiveCheckoutAttempt,
-  proof: string,
+  proof: string | undefined,
   signal: AbortSignal,
 ): Promise<LiveCheckoutResult> {
   try {
-    const response = await fetch("/api/auth/paid-activation/demo/confirm", {
+    const path = proof ? "confirm" : "confirm-public";
+    const response = await fetch(`/api/auth/paid-activation/demo/${path}`, {
       method: "POST",
       credentials: "omit",
       cache: "no-store",
@@ -25,7 +27,7 @@ export async function requestLivePaidWelcome(
       referrerPolicy: "no-referrer",
       headers: {
         "Content-Type": "application/json",
-        "X-Wellness-Checkout-Test": proof,
+        ...(proof ? { "X-Wellness-Checkout-Test": proof } : {}),
       },
       body: JSON.stringify(attempt),
       signal,
@@ -40,8 +42,10 @@ export async function requestLivePaidWelcome(
     return receipt?.paymentId === attempt.paymentId &&
       receipt.plan === attempt.plan &&
       receipt.membershipStatus === "active" &&
-      receipt.membershipPaid === true
-      ? "accepted"
+      receipt.membershipPaid === true &&
+      typeof receipt.supportReference === "string" &&
+      /^AW-[0-9]{6,19}$/.test(receipt.supportReference)
+      ? { supportReference: receipt.supportReference }
       : "paymentError";
   } catch {
     return "paymentError";

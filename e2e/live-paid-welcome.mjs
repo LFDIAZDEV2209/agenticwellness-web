@@ -18,6 +18,7 @@ const servers = [];
 const fixtureProof = Buffer.alloc(32, 91).toString("base64url");
 const checkoutPath = "/membresia";
 const confirmPath = "/api/auth/paid-activation/demo/confirm";
+const publicConfirmPath = "/api/auth/paid-activation/demo/confirm-public";
 const activationFragment = "#paymentId=22d4f47c-3585-4d35-b63b-5b653e6e0116&token=fixture-not-for-store";
 const email = "qa@example.invalid";
 const iosListing = "https://apps.apple.com/us/app/agentic-wellness/id123456789";
@@ -33,6 +34,7 @@ async function site(env = {}) {
     cwd: root,
     env: {
       ...process.env,
+      VITE_PUBLIC_DEMO_WELCOME: "",
       VITE_IOS_APP_STORE_URL: "",
       VITE_ANDROID_PLAY_STORE_URL: "",
       VITE_PAID_WELCOME_ANDROID_PACKAGE: "",
@@ -82,7 +84,7 @@ async function testPage(browser, base, device, run) {
 async function checkout(page, base, suffix = "", card = "4242424242424242") {
   await page.goto(base + checkoutPath + suffix);
   await page.locator(".m-summary").getByRole("button", { name: /^Continuar/ }).click();
-  await page.locator("#m-name").fill("Persona QA sin transmitir");
+  await page.locator("#m-name").fill("Persona QA de contacto");
   await page.locator("#m-email").fill(email);
   await page.locator("#m-card").fill(card);
   await page.locator("#m-exp").fill("1234");
@@ -94,6 +96,7 @@ const confirmButton = page => page.getByRole("button", { name: "Confirmar pago s
 function accepted(body) {
   return {
     paymentId: body.paymentId,
+    supportReference: "AW-100245",
     plan: body.plan,
     amountCents: 11976,
     currency: "USD",
@@ -112,6 +115,31 @@ try {
     VITE_ANDROID_PLAY_STORE_URL: androidListing + "&ref=drop-me#drop-me",
     VITE_PAID_WELCOME_ANDROID_PACKAGE: androidPackage,
   });
+
+  const publicBase = await site({ VITE_PUBLIC_DEMO_WELCOME: "true" });
+  await verify("membresía pública solicita correo sin código y explica que no hay cobro", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      const requests = [];
+      await page.route(publicBase + publicConfirmPath, route => {
+        requests.push(route.request());
+        return route.fulfill({ status: 202, json: accepted(route.request().postDataJSON()) });
+      });
+      await checkout(page, publicBase, "", "4242424242424243");
+      await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
+      await expect(page.getByText(/No se realizará ningún cobro/)).toBeVisible();
+      await confirmButton(page).click();
+      await expect(page.locator("#m-card-error")).toContainText("no es válido");
+      assert.deepEqual(mutations, []);
+      await page.locator("#m-card").fill("4242424242424242");
+      await confirmButton(page).click();
+      await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+      await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
+      assert.deepEqual(mutations, [publicBase + publicConfirmPath]);
+      assert.equal(requests[0].headers()["x-wellness-checkout-test"], undefined);
+      assert.deepEqual(Object.keys(requests[0].postDataJSON()).sort(),
+        ["checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial"]);
+      assert.equal(requests[0].postDataJSON().email, email);
+    }));
 
   for (const [name, suffix] of [
     ["checkout público conserva Luhn y no llama al backend", ""],
@@ -169,11 +197,12 @@ try {
       assert.equal(confirmations.length, 1);
       await confirmButton(page).click();
       await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+      await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
       await expect(page.getByText(/Solicitamos el correo de bienvenida. Cuando llegue/)).toBeVisible();
       assert.equal(confirmations.length, 2);
       assert.deepEqual(confirmations[0].body, confirmations[1].body);
       const body = confirmations[0].body;
-      assert.deepEqual(Object.keys(body).sort(), ["checkoutKey", "email", "language", "paymentId", "plan", "trial"]);
+      assert.deepEqual(Object.keys(body).sort(), ["checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial"]);
       assert.equal(body.email, email);
       assert.equal(body.language, "es");
       assert.equal(body.plan, "annual");

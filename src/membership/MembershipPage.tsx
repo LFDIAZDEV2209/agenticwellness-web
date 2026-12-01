@@ -86,6 +86,7 @@ function useCountUp(target: number): number {
 
 type CardForm = {
   name: string;
+  cardName: string;
   email: string;
   card: string;
   exp: string;
@@ -94,6 +95,7 @@ type CardForm = {
 
 const EMPTY_FORM: CardForm = {
   name: "",
+  cardName: "",
   email: "",
   card: "",
   exp: "",
@@ -138,7 +140,8 @@ function SectionHead({
 export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = membershipContent[language];
-  const liveTest = !CHECKOUT_URL ? checkoutTest : undefined;
+  const publicDemo = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
+  const liveTest = !CHECKOUT_URL && (Boolean(checkoutTest) || publicDemo);
 
   const [plan, setPlan] = useState<PlanId>("annual");
   const [step, setStep] = useState<Step>("plan");
@@ -146,7 +149,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
   const [orderRef, setOrderRef] = useState("");
   const [form, setForm] = useState<CardForm>(EMPTY_FORM);
   const [showErrors, setShowErrors] = useState(false);
-  const [welcomeError, setWelcomeError] = useState<Exclude<LiveCheckoutResult, "accepted">>();
+  const [welcomeError, setWelcomeError] = useState<Extract<LiveCheckoutResult, string>>();
   const liveAttempt = useRef<LiveCheckoutAttempt | null>(null);
   const liveRequest = useRef<AbortController | null>(null);
 
@@ -290,7 +293,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
   const cscOk = /^\d{3,4}$/.test(form.csc);
   const formOk = nameOk && emailOk && cardOk && expOk && cscOk;
 
-  const confirmLiveTest = async (proof: string) => {
+  const confirmLiveTest = async (proof?: string) => {
     if (typeof crypto.randomUUID !== "function") {
       setWelcomeError("paymentError");
       return;
@@ -299,14 +302,16 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
     setPaying(true);
     setWelcomeError(undefined);
     const email = form.email.trim();
+    const memberName = form.name.trim();
     const previous = liveAttempt.current;
     // Repetir exactamente el mismo intento si se perdió la respuesta.
-    const attempt: LiveCheckoutAttempt = previous?.email === email && previous.plan === plan
+    const attempt: LiveCheckoutAttempt = previous?.email === email && previous.memberName === memberName && previous.plan === plan
       ? previous
       : {
           paymentId: crypto.randomUUID(),
           plan,
           email,
+          memberName,
           language,
           trial: false,
           checkoutKey: crypto.randomUUID(),
@@ -321,12 +326,12 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
     liveRequest.current = null;
     payingRef.current = false;
     setPaying(false);
-    if (result !== "accepted") {
+    if (typeof result === "string") {
       setWelcomeError(result);
       return;
     }
     liveAttempt.current = null;
-    setOrderRef(attempt.paymentId);
+    setOrderRef(result.supportReference);
     setForm(EMPTY_FORM);
     setStep("done");
   };
@@ -352,7 +357,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
       return;
     }
     if (liveTest) {
-      void confirmLiveTest(liveTest);
+      void confirmLiveTest(checkoutTest);
       return;
     }
     // Se pinta el estado de carga y en el siguiente fotograma arranca el mismo
@@ -549,6 +554,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
               id="m-name"
               name="name"
               autoComplete="name"
+              maxLength={120}
               aria-invalid={(showErrors && !nameOk) || undefined}
               aria-describedby="m-name-error"
               enterKeyHint="next"
@@ -625,8 +631,8 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
               autoComplete="off"
               maxLength={50}
               enterKeyHint="next"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              value={form.cardName}
+              onChange={(e) => setForm({ ...form, cardName: e.target.value })}
             />
           </div>
           <div className="m-field-row">
@@ -760,7 +766,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
         </h2>
         <p className="m-step-desc">{liveTest ? c.liveWelcome.receiptHint : c.done.description}</p>
         <div className="m-ref">
-          <span>{c.done.reference}</span>
+          <span>{liveTest ? c.liveWelcome.supportReference : c.done.reference}</span>
           <strong>{orderRef}</strong>
         </div>
         {!liveTest && (
