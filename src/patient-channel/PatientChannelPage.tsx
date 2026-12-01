@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
 import { usePreferences } from "../i18n/usePreferences";
 import { ROUTES } from "../router";
+import { usePageMeta } from "../seo/usePageMeta";
 import { patientChannelContent } from "./content";
 import "../styles/account.css";
 import "../styles/patient-channel.css";
@@ -18,18 +18,7 @@ export function PatientChannelPage() {
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = patientChannelContent[language];
 
-  useEffect(() => {
-    // El proveedor de preferencias reescribe el título global al cambiar de
-    // idioma; este efecto lo restaura después para que la pestaña conserve el
-    // título de esta página.
-    const id = window.setTimeout(() => {
-      document.title = c.metaTitle;
-      document
-        .querySelector('meta[name="description"]')
-        ?.setAttribute("content", c.metaDescription);
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [c.metaTitle, c.metaDescription]);
+  usePageMeta({ title: c.metaTitle, description: c.metaDescription, path: ROUTES.patientChannel });
 
   return (
     <div className="account-page">

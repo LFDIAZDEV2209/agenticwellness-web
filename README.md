@@ -1,59 +1,79 @@
-# Landing COPP–ADRESD por programas
+# Agentic Wellness — Web pública
 
-React + TypeScript + Vite. Proyecto independiente; documentación original intacta en `docs/`. La landing no requiere API; la página `/eliminar-cuenta` usa el Auth Service del monorepo vía gateway (ver `.env.example`).
+Web pública de **Agentic Wellness** (`https://agenticwellness.ai/`), construida con React 19,
+TypeScript 6 y Vite 8. Incluye la landing, membresía, atención al paciente y flujos públicos de
+cuenta disponibles en esta rama.
 
-## Ejecución
+## Identidad vigente — obligatoria
+
+- El producto activo es **Agentic Wellness**. CoppAddresd/coppadresd es una marca separada con
+  corte `coppadresd-final-2026-11-22`; no copies sus logotipos, colores, textos ni decisiones de
+  diseño para trabajo nuevo.
+- Los nombres históricos de la carpeta, del paquete y de recursos AWS (`coppadresdWeb`,
+  `copp-adresd-web`, `cooppadresd-*`) son identificadores técnicos, no la marca del producto.
+- La infraestructura `coppadresd-prod-*` y los repos `coppadresd-archive-*` pertenecen al producto
+  separado. Nunca los uses para desplegar o probar Agentic Wellness.
+- `info@coppadresd.com` se conserva temporalmente como contacto operativo en atención al paciente
+  hasta que exista el buzón de Agentic Wellness. Es la única referencia histórica permitida por
+  `check:seo`; no la sustituyas por un buzón inexistente.
+- `vision-reviewer` y `@vision` están retirados. La revisión visual se realiza con Playwright MCP,
+  capturas, consola/red y el criterio del agente ejecutor + orquestador.
+
+## Comandos
 
 ```sh
 npm ci
-npm run dev       # http://127.0.0.1:5174
-npm run build     # TypeScript + producción en dist/
-npm run preview   # http://127.0.0.1:4174
+npm run dev        # http://127.0.0.1:5174
+npm run check      # TypeScript
+npm run build      # build de producción en dist/
+npm run check:seo  # metadata, sitemap, robots, JSON-LD y marca del build
+npm run preview    # http://127.0.0.1:4174
 ```
 
-Se mantienen la configuración y el lockfile de Yarn existentes. No se añadieron dependencias para esta actualización. Vite conserva los allowedHosts configurados y las restricciones de acceso a los documentos internos.
+Los servidores de desarrollo y preview se ejecutan siempre en background y se cierran por PID
+verificado al terminar. El repo usa npm y `package-lock.json`; no mezcles gestores ni edites el
+`yarn.lock` histórico desde otro checkout.
 
-## Arquitectura
+## Estructura
 
-- `src/programs/data.ts`: registro tipado de los cuatro programas; el contenido ES/EN se organiza en módulos por programa. Weight Support Plus es la selección inicial.
-- `src/programs/ProgramPage.tsx`: pestañas accesibles, hero, bloques de contenido, tarjetas, ingredientes, preguntas y CTA compartidos.
-- `src/sections/`: contenido institucional anterior, conservado exclusivamente en Copp Adresd.
-- `src/i18n/`: traducciones institucionales, áreas y preferencias persistentes.
-- `src/components/BrandMark.tsx`: reconstrucción SVG del símbolo de las referencias. Fondo transparente e identificador de degradado único por instancia.
-- `public/logo-symbol.svg`: símbolo SVG reutilizable; `public/favicon.svg`: misma geometría para favicon.
-- `src/styles/index.css`: componentes institucionales existentes.
-- `src/styles/programs.css`: identidad oficial, temas, programas y adaptaciones responsive; se importa después de la base.
-- `src/config/contact.ts`: WhatsApp confirmado, +1 (954) 682-2141.
+- `src/landing/`: landing, contenido bilingüe y componentes de la experiencia principal.
+- `src/membership/`: membresía y checkout de demostración. No procesa cargos reales.
+- `src/account/`, `src/patient-channel/`: páginas públicas de cuenta y atención al paciente.
+- `src/seo/usePageMeta.ts`: título, descripción, canonical y metadatos sociales por ruta.
+- `src/styles/brand.css`: acción primaria Agentic Wellness y estados compartidos del CTA.
+- `public/`: favicon, símbolo, robots, sitemap, portada social y variantes estáticas del hero.
+- `scripts/check-seo.mjs`: verificación sin dependencias del contenido de `dist/`.
 
-## Incorporar contenido futuro
+## Reglas de producto
 
-En `programs`, elegir el programa, pasar `status` a `available` y añadir `hero`, `sections` y `cta` con textos `l(es, en)`. `hero` permite imagen con texto alternativo traducido, gráfico configurable y datos destacados opcionales. Las tarjetas también aceptan imágenes.
+- Conserva ES/EN, tema claro/oscuro, WCAG 2.2 AA, navegación por teclado y
+  `prefers-reduced-motion`.
+- No añadas claims clínicos, métricas, reseñas ni datos estructurados `Product/Offer` mientras el
+  checkout sea de demostración.
+- No cambies precios, pasos, referencias, `CHECKOUT_URL`, `client_reference_id`, tiempos, WhatsApp
+  ni textos legales/demo sin una propuesta y aprobación explícitas.
+- No actives ni mezcles trabajo de pagos/activación de `origin/dev` en `main`: su promoción se
+  integra y valida por separado.
 
-Los bloques disponibles son `overview`, `features`, `benefits`, `content`, `ingredients` y `faq`. Cada bloque define su título, descripción e items; los de ingredientes pueden definir `initialSelected` y `note`. La navegación superior se genera a partir de los bloques que incluyan `navLabel: l(es, en)`. No requiere modificar los componentes al añadir secciones.
+## QA
 
-Copp Adresd conserva el contenido institucional documentado mediante el adaptador `institutional`. Puede ampliarse con las mismas secciones o migrarse gradualmente. Longevity Program y Pep Mimetic mantienen límites explícitos sobre el alcance y la evidencia de su material de referencia.
+Antes de abrir PR:
 
-No trasladar fórmulas, evidencia ni resultados entre programas. Ver `CONTENT.md` para la trazabilidad y `VERIFICATION.md` para las comprobaciones.
+1. `npm ci && npm run check && npm run build && npm run check:seo`.
+2. Playwright MCP en 390/768/1440, ES/EN y claro/oscuro para las rutas afectadas.
+3. Teclado, foco, consola/red, reduced motion, overflow y estados de los controles.
+4. Si cambia el hero o las imágenes, medir LCP/CLS en build servido con compresión equivalente a
+   producción y conservar la evidencia.
 
-## Comportamiento
+## Despliegue
 
-- Tabs: flechas izquierda/derecha, Home/End, foco móvil y scroll horizontal contenido.
-- Idioma completo ES/EN y tema claro/oscuro persistentes; movimiento reducido respetado.
-- Composición interactiva y tabla desplegable, preguntas expandibles y mapa institucional conservado.
-- Formulario abre un borrador en WhatsApp con el programa seleccionado. El usuario revisa y envía allí; la web no almacena sus datos.
-- Tipografía Manrope local; sin dependencias de fuentes remotas ni imágenes de terceros.
+Los cambios llegan por **PR a `main`**, nunca por push directo. El workflow
+`.github/workflows/deploy-web.yml` ejecuta TypeScript, build y `check:seo`; después publica en
+S3 `agenticwellness-web-prod`, invalida CloudFront `E1ZP9OC19HM5K4` y comprueba la respuesta de
+`www.agenticwellness.ai`.
 
-## Actualización con los tres nuevos recursos
+`sitemap.xml`, `robots.txt` y `og-cover.jpg` se versionan en `public/`. El workflow no borra otros
+archivos de la raíz del bucket; no reintroduzcas el antiguo sitemap de `coppadresd.com`.
 
-Todos los programas tienen ahora contenido disponible. Los módulos están separados:
-
-- `src/programs/types.ts`: contratos de datos y traducciones.
-- `src/programs/data.ts`: registro público de programas, conservando los imports existentes.
-- `src/programs/weight-support-plus.ts` y `weight-details.ts`: fórmula y lectura ampliada de Plus.
-- `src/programs/pep-mimetic.ts`: concepto PCP4, seis módulos, composición propuesta, desarrollo y límites de evidencia.
-- `src/programs/longevity-program.ts`: contenido de la infografía y referencia original ampliable.
-- `src/programs/ui.ts` y `content.ts`: textos de interfaz y helper de contenido bilingüe.
-
-El renderizador incorpora bloques `steps` (etapas/metodología) y `metrics` (indicadores/periodicidades). Los gráficos de hero permiten un símbolo central y etiqueta configurables; Longevity los usa para una composición web propia basada en sus pilares, sin incrustar la infografía fuente.
-
-Longevity mantiene explícitamente pendientes los protocolos completos, operación y disponibilidad que la imagen no especifica. Pep Mimetic describe una propuesta de investigación, sin presentarla como una combinación clínicamente validada.
+Tras el despliegue se verifican home, membresía, sitemap, robots, portada social, canonical,
+consola y el flujo de membresía únicamente hasta el paso de pago, sin completar compras reales.

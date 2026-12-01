@@ -4,28 +4,101 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f4fb" />
+    <title>Agentic Wellness AI | Tu agente de bienestar con inteligencia artificial</title>
     <meta
       name="description"
       content="Agentic Wellness AI: un agente de bienestar con IA que une nutrición, ejercicio y adherencia en un plan diario, en tu móvil y tu reloj."
     />
+    <!-- Canonical en el apex: `www` es un alias. Cada ruta lo actualiza (usePageMeta). -->
+    <link rel="canonical" href="https://agenticwellness.ai/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Agentic Wellness AI" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://agenticwellness.ai/" />
     <meta
       property="og:title"
       content="Agentic Wellness AI | Tu agente de bienestar con inteligencia artificial"
     />
     <meta
       property="og:description"
-      content="Nutrición, ejercicio y adherencia en un plan que la IA ajusta contigo cada día."
+      content="Agentic Wellness AI: un agente de bienestar con IA que une nutrición, ejercicio y adherencia en un plan diario, en tu móvil y tu reloj."
     />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://agenticwellness.ai/og-cover.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Agentic Wellness AI: Bienestar con IA, a tu ritmo. Pantalla de inicio de la app con el plan de bienestar del día."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Agentic Wellness AI | Tu agente de bienestar con inteligencia artificial"
+    />
+    <meta
+      name="twitter:description"
+      content="Agentic Wellness AI: un agente de bienestar con IA que une nutrición, ejercicio y adherencia en un plan diario, en tu móvil y tu reloj."
+    />
+    <meta name="twitter:image" content="https://agenticwellness.ai/og-cover.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Agentic Wellness AI: Bienestar con IA, a tu ritmo. Pantalla de inicio de la app con el plan de bienestar del día."
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Agentic Wellness AI | Tu agente de bienestar con inteligencia artificial</title>
-    <script>
+    <!-- Solo datos verificables. Sin Product/Offer mientras el checkout sea de demostración. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://agenticwellness.ai/#organization",
+            "name": "Agentic Wellness AI",
+            "url": "https://agenticwellness.ai/",
+            "logo": "https://agenticwellness.ai/logo-symbol.svg"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://agenticwellness.ai/#website",
+            "name": "Agentic Wellness AI",
+            "url": "https://agenticwellness.ai/",
+            "inLanguage": ["es", "en"],
+            "publisher": { "@id": "https://agenticwellness.ai/#organization" }
+          }
+        ]
+      }
+    </script>
+    <!--
+      Preferencias antes del primer pintado y preload de la imagen LCP del hero solo
+      en la home (no se descarga en otras rutas). srcset/sizes deben coincidir con
+      el <img> del hero en LandingPage.tsx; check-seo verifica que las variantes existen.
+    -->
+    <script
+      data-hero-srcset="/media/hero-runner-v1-480.webp 480w, /media/hero-runner-v1-720.webp 720w, /media/hero-runner-v1-960.webp 960w, /media/hero-runner-v1-1200.webp 1200w"
+      data-hero-sizes="(min-width: 1200px) 872px, (min-width: 1024px) 680px, (min-width: 768px) 854px, 150vw"
+    >
       try {
         const theme = localStorage.getItem("copp-theme");
-        if (theme === "dark") document.documentElement.dataset.theme = theme;
+        if (theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+          document.querySelector('meta[name="theme-color"]').content = "#090c22";
+        }
         const language = localStorage.getItem("copp-language");
         if (language === "en") document.documentElement.lang = language;
       } catch {}
+      if (location.pathname.replace(/\/+$/, "") === "") {
+        const data = document.currentScript.dataset;
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.type = "image/webp";
+        link.fetchPriority = "high";
+        link.imageSrcset = data.heroSrcset;
+        link.imageSizes = data.heroSizes;
+        document.head.appendChild(link);
+      }
     </script>
   </head>
   <body>

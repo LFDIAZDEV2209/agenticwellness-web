@@ -6,6 +6,8 @@ import { ROUTES, usePathname } from "./router";
 import "./styles/index.css";
 // Orden de hojas heredado: programs.css va después de index.css.
 import "./styles/programs.css";
+// Primario de acción y estados del CTA compartidos (landing y membresía).
+import "./styles/brand.css";
 
 // Carga diferida: la página de cuenta y su CSS no entran en el grafo estático
 // de la home, así que el orden de las hojas de estilo del sitio no cambia.

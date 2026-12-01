@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import {
   ArrowRight,
+  ShoppingCartSimple,
   ArrowUpRight,
   Barbell,
   BowlFood,
@@ -27,22 +28,49 @@ import {
 } from "@phosphor-icons/react";
 import { usePreferences } from "../i18n/usePreferences";
 import { ROUTES, navigate } from "../router";
+import { usePageMeta } from "../seo/usePageMeta";
 import { whatsappUrl } from "../config/contact";
 import { BrandMark } from "../components/BrandMark";
 import { BRAND, landingContent } from "./content";
-import heroRunner from "../assets/aw/hero-runner.webp";
 import appHome from "../assets/aw/app-home.webp";
+import appHome400 from "../assets/aw/app-home-400.webp";
 import appPlan from "../assets/aw/app-plan.webp";
+import appPlan400 from "../assets/aw/app-plan-400.webp";
 import appProtocol from "../assets/aw/app-protocol.webp";
+import appProtocol400 from "../assets/aw/app-protocol-400.webp";
 import nutritionImg from "../assets/aw/nutrition-bowl.webp";
+import nutritionImg640 from "../assets/aw/nutrition-bowl-640.webp";
 import workoutImg from "../assets/aw/workout-home.webp";
+import workoutImg640 from "../assets/aw/workout-home-640.webp";
 import sleepImg from "../assets/aw/sleep.webp";
+import sleepImg640 from "../assets/aw/sleep-640.webp";
 import communityImg from "../assets/aw/community.webp";
+import communityImg640 from "../assets/aw/community-640.webp";
 import watchImg from "../assets/aw/watch-rings.webp";
+import watchImg640 from "../assets/aw/watch-rings-640.webp";
 import hydrationImg from "../assets/aw/hydration.webp";
+import hydrationImg640 from "../assets/aw/hydration-640.webp";
 import "../styles/landing.css";
 
 type Content = (typeof landingContent)["es"];
+
+/*
+ * Imágenes responsive. El hero vive en public/media con nombre versionado porque
+ * index.html lo precarga en la home: HERO_SRCSET/HERO_SIZES deben coincidir con
+ * los atributos data-hero-* de index.html. Los `sizes` salen del ancho intrínseco
+ * que necesita cada `object-fit: cover` medido en 390/768/1024/1440.
+ */
+const HERO_SRCSET =
+  "/media/hero-runner-v1-480.webp 480w, /media/hero-runner-v1-720.webp 720w, /media/hero-runner-v1-960.webp 960w, /media/hero-runner-v1-1200.webp 1200w";
+const HERO_SIZES =
+  "(min-width: 1200px) 872px, (min-width: 1024px) 680px, (min-width: 768px) 854px, 150vw";
+const srcset = (small: string, smallW: number, large: string, largeW: number) =>
+  `${small} ${smallW}w, ${large} ${largeW}w`;
+const TILE_LG_SIZES = "(min-width: 1200px) 592px, (min-width: 1024px) 45vw, 90vw";
+const TILE_SM_SIZES = "(min-width: 1200px) 288px, (min-width: 1024px) 22vw, (min-width: 768px) 45vw, 90vw";
+const WIDE_SIZES = "(min-width: 1200px) 628px, (min-width: 1024px) 48vw, 90vw";
+const PHONE_HERO_SIZES = "(min-width: 768px) 194px, 128px";
+const PHONE_SIZES = "(min-width: 1024px) 280px, 245px";
 
 /** Detecta la preferencia de movimiento reducido y reacciona a sus cambios. */
 function useReducedMotion() {
@@ -71,15 +99,7 @@ export function LandingPage() {
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = landingContent[language];
 
-  // La landing gestiona sus propios metadatos (el proveedor global usa los institucionales).
-  useEffect(() => {
-    document.title = c.metaTitle;
-    document.querySelector('meta[name="description"]')?.setAttribute("content", c.metaDescription);
-    document.querySelector('meta[property="og:title"]')?.setAttribute("content", c.metaTitle);
-    document
-      .querySelector('meta[property="og:description"]')
-      ?.setAttribute("content", c.metaDescription);
-  }, [c]);
+  usePageMeta({ title: c.metaTitle, description: c.metaDescription, path: ROUTES.home });
 
   return (
     <div className="aw">
@@ -178,10 +198,11 @@ function Header({
             )}
           </button>
           <a
-            className="aw-btn aw-btn-primary aw-btn-sm aw-nav-cta"
+            className="aw-btn aw-btn-primary aw-btn-sm aw-nav-cta aw-action"
             href={ROUTES.membership}
             onClick={spaLink(ROUTES.membership)}
           >
+            <ShoppingCartSimple size={16} weight="bold" aria-hidden />
             {c.join}
           </a>
           <button
@@ -234,7 +255,8 @@ function Hero({ c }: { c: Content }) {
         </h1>
         <p className="aw-hero-lead">{c.hero.lead}</p>
         <div className="aw-hero-ctas">
-          <a className="aw-btn aw-btn-primary" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
+          <a className="aw-btn aw-btn-primary aw-action" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
+            <ShoppingCartSimple size={18} weight="bold" aria-hidden />
             {c.join}
             <ArrowRight size={18} weight="bold" aria-hidden />
           </a>
@@ -247,7 +269,9 @@ function Hero({ c }: { c: Content }) {
       <div className="aw-hero-visual">
         <figure className="aw-hero-photo">
           <img
-            src={heroRunner}
+            src="/media/hero-runner-v1-960.webp"
+            srcSet={HERO_SRCSET}
+            sizes={HERO_SIZES}
             alt={c.hero.imageAlt}
             width={1500}
             height={895}
@@ -279,7 +303,7 @@ function Hero({ c }: { c: Content }) {
         </div>
 
         <div className="aw-hero-phone">
-          <Phone src={appHome} alt={c.hero.phoneAlt} priority />
+          <Phone src={appHome} srcSet={SCREEN_SRCSETS[2]} sizes={PHONE_HERO_SIZES} alt={c.hero.phoneAlt} priority />
         </div>
       </div>
     </section>
@@ -288,11 +312,15 @@ function Hero({ c }: { c: Content }) {
 
 function Phone({
   src,
+  srcSet,
+  sizes = PHONE_SIZES,
   alt,
   priority = false,
   island = true,
 }: {
   src: string;
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   priority?: boolean;
   /** Las capturas del diseño ya traen su propia isla: no duplicarla. */
@@ -303,6 +331,8 @@ function Phone({
       {island && <span className="aw-phone-island" aria-hidden="true" />}
       <img
         src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? sizes : undefined}
         alt={alt}
         width={800}
         height={1737}
@@ -465,7 +495,7 @@ function Platform({ c }: { c: Content }) {
 
       <div className="aw-bento">
         <Tile area="nutrition" icon={<BowlFood size={20} weight="duotone" />} title={it.nutrition.title} text={it.nutrition.text} tone="photo">
-          <img className="aw-tile-img" src={nutritionImg} alt={it.nutrition.alt} width={1000} height={1000} loading="lazy" decoding="async" />
+          <img className="aw-tile-img" src={nutritionImg} srcSet={srcset(nutritionImg640, 640, nutritionImg, 1000)} sizes={TILE_LG_SIZES} alt={it.nutrition.alt} width={1000} height={1000} loading="lazy" decoding="async" />
         </Tile>
 
         <Tile area="adherence" icon={<Target size={20} weight="duotone" />} title={it.adherence.title} text={it.adherence.text} tone="soft">
@@ -496,7 +526,7 @@ function Platform({ c }: { c: Content }) {
         </Tile>
 
         <Tile area="exercise" icon={<Barbell size={20} weight="duotone" />} title={it.exercise.title} text={it.exercise.text} tone="photo">
-          <img className="aw-tile-img" src={workoutImg} alt={it.exercise.alt} width={1200} height={800} loading="lazy" decoding="async" />
+          <img className="aw-tile-img" src={workoutImg} srcSet={srcset(workoutImg640, 640, workoutImg, 1200)} sizes={TILE_LG_SIZES} alt={it.exercise.alt} width={1200} height={800} loading="lazy" decoding="async" />
         </Tile>
 
         <Tile area="meds" icon={<Pill size={20} weight="duotone" />} title={it.meds.title} text={it.meds.text} tone="gradient">
@@ -515,11 +545,11 @@ function Platform({ c }: { c: Content }) {
         </Tile>
 
         <Tile area="sleep" icon={<MoonStars size={20} weight="duotone" />} title={it.sleep.title} text={it.sleep.text} tone="photo">
-          <img className="aw-tile-img" src={sleepImg} alt={it.sleep.alt} width={1000} height={563} loading="lazy" decoding="async" />
+          <img className="aw-tile-img" src={sleepImg} srcSet={srcset(sleepImg640, 640, sleepImg, 1000)} sizes={TILE_SM_SIZES} alt={it.sleep.alt} width={1000} height={563} loading="lazy" decoding="async" />
         </Tile>
 
         <Tile area="community" icon={<UsersThree size={20} weight="duotone" />} title={it.community.title} text={it.community.text} tone="photo">
-          <img className="aw-tile-img" src={communityImg} alt={it.community.alt} width={1000} height={563} loading="lazy" decoding="async" />
+          <img className="aw-tile-img" src={communityImg} srcSet={srcset(communityImg640, 640, communityImg, 1000)} sizes={TILE_SM_SIZES} alt={it.community.alt} width={1000} height={563} loading="lazy" decoding="async" />
         </Tile>
       </div>
     </section>
@@ -531,6 +561,11 @@ function Platform({ c }: { c: Content }) {
 /* ------------------------------------------------------------------ */
 
 const SCREENS = [appProtocol, appPlan, appHome];
+const SCREEN_SRCSETS = [
+  srcset(appProtocol400, 400, appProtocol, 800),
+  srcset(appPlan400, 400, appPlan, 800),
+  srcset(appHome400, 400, appHome, 800),
+];
 // Solo la pantalla de inicio carece de isla dinámica propia.
 const SCREEN_HAS_ISLAND = [true, true, false];
 
@@ -578,7 +613,7 @@ function AppShowcase({ c }: { c: Content }) {
                 <p>{step.text}</p>
                 {/* En móvil cada paso muestra su pantalla (no hay teléfono fijo). */}
                 <div className="aw-step-phone">
-                  <Phone src={SCREENS[i]} alt={step.alt} island={!SCREEN_HAS_ISLAND[i]} />
+                  <Phone src={SCREENS[i]} srcSet={SCREEN_SRCSETS[i]} alt={step.alt} island={!SCREEN_HAS_ISLAND[i]} />
                 </div>
               </li>
             ))}
@@ -593,6 +628,8 @@ function AppShowcase({ c }: { c: Content }) {
                 <img
                   key={src}
                   src={src}
+                  srcSet={SCREEN_SRCSETS[i]}
+                  sizes={PHONE_SIZES}
                   alt=""
                   width={800}
                   height={1737}
@@ -622,7 +659,7 @@ function Wearables({ c }: { c: Content }) {
   return (
     <section className="aw-wear" id="wearables" aria-labelledby="wear-title">
       <figure className="aw-wear-photo">
-        <img src={watchImg} alt={c.wearables.imageAlt} width={1200} height={800} loading="lazy" decoding="async" />
+        <img src={watchImg} srcSet={srcset(watchImg640, 640, watchImg, 1200)} sizes={WIDE_SIZES} alt={c.wearables.imageAlt} width={1200} height={800} loading="lazy" decoding="async" />
       </figure>
       <div className="aw-wear-panel">
         <h2 id="wear-title" className="aw-h2">
@@ -706,7 +743,7 @@ function Faq({ c }: { c: Content }) {
 function FinalCta({ c }: { c: Content }) {
   return (
     <section className="aw-cta" aria-labelledby="cta-title">
-      <img className="aw-cta-img" src={hydrationImg} alt={c.cta.imageAlt} width={1000} height={1500} loading="lazy" decoding="async" />
+      <img className="aw-cta-img" src={hydrationImg} srcSet={srcset(hydrationImg640, 640, hydrationImg, 1000)} sizes={WIDE_SIZES} alt={c.cta.imageAlt} width={1000} height={1500} loading="lazy" decoding="async" />
       <div className="aw-cta-inner">
         <AgentOrb size="md" />
         <h2 id="cta-title" className="aw-cta-title">
@@ -715,6 +752,7 @@ function FinalCta({ c }: { c: Content }) {
         <p>{c.cta.lead}</p>
         <div className="aw-hero-ctas">
           <a className="aw-btn aw-btn-light" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
+            <ShoppingCartSimple size={18} weight="bold" aria-hidden />
             {c.join}
             <ArrowRight size={18} weight="bold" aria-hidden />
           </a>

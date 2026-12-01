@@ -5,6 +5,8 @@ import { usePreferences } from "../i18n/usePreferences";
 import { Icon } from "../components/Icon";
 import { BrandMark } from "../components/BrandMark";
 import { ROUTES } from "../router";
+import { usePageMeta } from "../seo/usePageMeta";
+import { translations } from "../i18n/translations";
 import { accountContent } from "./content";
 import {
   ApiError,
@@ -83,9 +85,11 @@ export function DeleteAccountPage() {
   const [errStatus, setErrStatus] = useState<number | null>(null);
   const started = useRef(false);
 
-  useEffect(() => {
-    document.title = c.metaTitle;
-  }, [c.metaTitle]);
+  usePageMeta({
+    title: c.metaTitle,
+    description: translations[language].metaDescription,
+    path: ROUTES.deleteAccount,
+  });
 
   // Respeta el idioma de la app que abrió la página.
   const langApplied = useRef(false);

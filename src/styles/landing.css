@@ -1,7 +1,8 @@
 /* ==========================================================================
    Landing Agentic Wellness AI (/)
    Lenguaje visual derivado de la app: superficies lavanda translúcidas,
-   acento teal-océano (botón "Continuar mi plan"), índigo para énfasis y el
+   acción primaria violeta → índigo (CTA pill de la app, styles/brand.css),
+   teal como color semántico de "vital/progreso", índigo para énfasis y el
    orbe del agente como único elemento multicolor.
    El "glass" es una aproximación web con backdrop-filter (no es Liquid Glass
    oficial de Apple) y tiene fallback sólido para transparencia reducida.
@@ -23,8 +24,8 @@
   --violet: #8b7cf6;
   --teal: #0d7a73;
   --teal-ink: #0b6b66;
-  --cta: linear-gradient(135deg, #0a4f6e 0%, #0d7a73 100%);
-  --cta-shadow: 0 10px 28px -10px rgb(10 79 110 / 0.55);
+  --cta: var(--aw-primary);
+  --cta-shadow: var(--aw-primary-shadow);
   --glass-edge: rgb(255 255 255 / 0.75);
   --shadow-1: 0 1px 2px rgb(40 44 110 / 0.06), 0 8px 24px -12px rgb(40 44 110 / 0.18);
   --shadow-2: 0 2px 6px rgb(40 44 110 / 0.06), 0 30px 60px -24px rgb(40 44 110 / 0.35);
@@ -62,8 +63,8 @@
   --violet: #b3a8ff;
   --teal: #2dd4bf;
   --teal-ink: #5eead4;
-  --cta: linear-gradient(135deg, #0e6a8a 0%, #0f8f84 100%);
-  --cta-shadow: 0 10px 30px -10px rgb(45 212 191 / 0.35);
+  --cta: var(--aw-primary);
+  --cta-shadow: var(--aw-primary-shadow);
   --glass-edge: rgb(255 255 255 / 0.14);
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -12px rgb(0 0 0 / 0.6);
   --shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 30px 70px -24px rgb(0 0 0 / 0.75);
@@ -101,7 +102,7 @@
   color: var(--ink);
 }
 .aw :focus-visible {
-  outline: 3px solid var(--teal);
+  outline: 3px solid var(--aw-focus);
   outline-offset: 3px;
   border-radius: 10px;
 }
@@ -198,16 +199,17 @@
 .aw-btn svg {
   transition: transform 0.3s var(--ease);
 }
-.aw-btn:hover svg {
+/* Solo el icono final (flecha) acompaña al hover; los iconos iniciales (carrito) quedan quietos. */
+.aw-btn:hover svg:not(:first-child) {
   transform: translateX(3px);
 }
 .aw-btn-primary {
   background: var(--cta);
   color: #fff;
-  box-shadow: var(--cta-shadow), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  box-shadow: var(--cta-shadow), var(--aw-primary-edge);
 }
 .aw-btn-primary:hover {
-  box-shadow: 0 14px 34px -12px rgb(10 79 110 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  box-shadow: var(--aw-primary-shadow-hover), var(--aw-primary-edge);
 }
 .aw-btn-ghost {
   background: var(--surface);
@@ -663,7 +665,12 @@
   height: 7px;
   border-radius: 50%;
   background: var(--violet);
-  animation: aw-dot 1s ease-in-out infinite;
+}
+/* Indicador de escritura: estado transitorio, solo con movimiento permitido. */
+@media (prefers-reduced-motion: no-preference) {
+  .aw-typing span {
+    animation: aw-dot 1s ease-in-out infinite;
+  }
 }
 .aw-typing span:nth-child(2) {
   animation-delay: 0.15s;
@@ -1449,6 +1456,11 @@
     transform: translateY(22px);
   }
 }
+@keyframes aw-settle {
+  from {
+    transform: translateY(14px) scale(0.985);
+  }
+}
 @keyframes aw-reveal {
   from {
     opacity: 0;
@@ -1481,8 +1493,10 @@
   .aw-hero-copy > :nth-child(4) {
     animation-delay: 0.18s;
   }
+  /* La foto es el elemento LCP: entra solo con transform desde un estado ya
+     visible (sin opacity 0), para que el navegador la pinte y mida al instante. */
   .aw-hero-photo {
-    animation: aw-rise 1s var(--ease) 0.1s both;
+    animation: aw-settle 1s var(--ease) both;
   }
   .aw-hero-phone {
     animation: aw-rise 1s var(--ease) 0.3s both;
@@ -1490,26 +1504,26 @@
   .aw-float-pulse {
     animation:
       aw-rise 0.8s var(--ease) 0.5s both,
-      aw-float 6s ease-in-out 1.3s infinite;
+      aw-float 3.4s ease-in-out 1.3s 1;
   }
   .aw-float-bubble {
     animation:
       aw-rise 0.8s var(--ease) 0.7s both,
-      aw-float 7s ease-in-out 1.5s infinite;
+      aw-float 3.4s ease-in-out 1.5s 1;
   }
-  /* El trazo ECG comunica "dato en vivo". */
+  /* El trazo ECG comunica "dato en vivo". Bucles decorativos acotados a ≤ 5 s (WCAG 2.2.2). */
   .aw-ecg {
-    animation: aw-ecg 2.4s linear infinite;
+    animation: aw-ecg 2.4s linear 2;
   }
   /* El orbe parpadea y su anillo orbita: personalidad del agente. */
   .aw-orb-eye {
-    animation: aw-blink 5s ease-in-out infinite;
+    animation: aw-blink 4.8s ease-in-out 1;
   }
   .aw-orb-ring {
-    animation: aw-orbit 6s ease-in-out infinite;
+    animation: aw-orbit 4.8s ease-in-out 1;
   }
   .aw-orb-glow {
-    animation: aw-glow 4s ease-in-out infinite;
+    animation: aw-glow 4.8s ease-in-out 1;
   }
 
   /* Revelado al entrar en pantalla: mejora progresiva, sin fallback. */
@@ -1803,4 +1817,19 @@
   .aw-footer-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Rendimiento: las secciones bajo el pliegue no se maquetan ni pintan hasta
+   acercarse al viewport (el primer layout baja de toda la página al hero).
+   `auto` recuerda el tamaño real tras el primer render. Fuera: la vitrina de la
+   app (.aw-app, sticky + observadores) y el CTA final/pie (pequeños; al final de
+   la página su cambio de tamaño movería el scroll). */
+.aw-agent,
+.aw-platform,
+.aw-wear,
+.aw-how,
+.aw-faq {
+  content-visibility: auto;
+  /* Solo eje de bloque: el ancho lo sigue dando el layout (grid/flex). */
+  contain-intrinsic-block-size: auto 900px;
 }

@@ -1,14 +1,47 @@
 /* =====================================================================
    Membresía Agentic Wellness AI (/membresia)
-   Reutiliza los tokens de identidad de styles/programs.css (--brand-*),
-   el sistema base de styles/index.css y sigue el vocabulario visual del
-   sitio: superficies blancas redondeadas, degradado de marca en Botones y
-   acentos verdes, modo claro/oscuro por variables.
+   Reutiliza el sistema base de styles/index.css y styles/programs.css, pero
+   en .m-page remapea sus tokens a la paleta de la landing: superficies
+   lavanda, acción primaria violeta → índigo (styles/brand.css) para CTA,
+   selección y progreso, y teal solo como color semántico de ahorro/incluido.
    ===================================================================== */
 
 .m-page {
+  --page: #f3f4fb;
+  --surface: #fff;
+  --surface-soft: #e9ebfb;
+  --ink: #12153a;
+  --muted: #5d6286;
+  --subtle: #5d6286;
+  --line: #e0e2f1;
+  --nav-bg: rgb(243 244 251 / 0.86);
+  --primary: #3a46d1;
+  --primary-hover: #2f3ab8;
+  --brand-gradient: var(--aw-primary);
+  --focus: var(--aw-focus);
+  --card-shadow: 0 18px 48px -26px rgb(18 21 58 / 0.22);
+  --m-edge: rgb(18 21 58 / 0.06);
+  --m-bar-bg: rgb(255 255 255 / 0.94);
   min-block-size: 100dvh;
-  background: var(--page);
+  background:
+    radial-gradient(1200px 520px at 85% -10%, rgb(139 124 246 / 0.14), transparent 70%),
+    radial-gradient(900px 480px at -10% 0%, rgb(13 122 115 / 0.07), transparent 70%),
+    var(--page);
+}
+:root[data-theme="dark"] .m-page {
+  --page: #090c22;
+  --surface: #151a40;
+  --surface-soft: #11163a;
+  --ink: #eef0ff;
+  --muted: #a4a9d0;
+  --subtle: #a4a9d0;
+  --line: rgb(255 255 255 / 0.1);
+  --nav-bg: rgb(9 12 34 / 0.82);
+  --primary: #9aa4ff;
+  --primary-hover: #c3c8ff;
+  --card-shadow: 0 24px 60px -32px rgb(0 0 0 / 0.65);
+  --m-edge: rgb(255 255 255 / 0.08);
+  --m-bar-bg: rgb(17 22 58 / 0.94);
 }
 
 /* Enlace de accesibilidad (mismo patrón global) ---------------------- */
@@ -226,7 +259,7 @@
   background: var(--surface);
   border-radius: 22px;
   padding: 30px 32px;
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--m-edge);
   min-width: 0;
 }
 .m-section-head {
@@ -246,12 +279,16 @@
   color: var(--muted);
   flex-shrink: 0;
 }
-.m-section-head h3 {
+/* h2 semántico con la métrica del antiguo h3 (orden de encabezados WCAG). */
+.m-section-head h2 {
   font-size: 19px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: normal;
   letter-spacing: -0.4px;
   color: var(--ink);
 }
-.m-section-head h3:focus {
+.m-section-head h2:focus {
   outline: none;
 }
 .m-section-head p {
@@ -383,7 +420,12 @@
   transform: translateY(-2px);
   box-shadow: var(--card-shadow);
 }
-.m-core-item h4 {
+/* h3 semántico (antes h4) con la misma métrica que tenía el h4. */
+.m-core-item h3 {
+  margin: 1.33em 0;
+  font-family: inherit;
+  line-height: normal;
+  letter-spacing: normal;
   font-size: 13.5px;
   font-weight: 750;
   color: var(--ink);
@@ -590,7 +632,7 @@
   background: var(--surface);
   border-radius: 22px;
   padding: 26px 26px 22px;
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--m-edge);
   min-width: 0;
 }
 .m-summary-head {
@@ -685,8 +727,90 @@
 .m-cta svg {
   transition: transform 0.2s;
 }
-.m-cta:hover svg {
+/* Solo la flecha final acompaña al hover; carrito y candado quedan quietos. */
+.m-cta:hover svg:not(:first-child) {
   transform: translateX(4px);
+}
+/* Primario compartido (brand.css) por encima del .button heredado y su hover. */
+.m-page .m-cta.aw-action,
+.m-page .m-cta.aw-action:hover {
+  background: var(--aw-primary);
+  color: #fff;
+}
+.m-page .m-cta.aw-action[aria-busy="true"] {
+  transform: none;
+  box-shadow: var(--aw-primary-shadow), var(--aw-primary-edge);
+}
+.m-page .m-cta.aw-action:disabled,
+.m-page .m-cta.aw-action[aria-disabled="true"] {
+  background: var(--aw-disabled-bg);
+  color: var(--aw-disabled-ink);
+  transform: none;
+  box-shadow: none;
+}
+
+/* Barra fija móvil: importe + CTA mientras el CTA del resumen no se ve ---- */
+.m-mobile-bar {
+  display: none;
+}
+@media (max-width: 768px) {
+  .m-mobile-bar {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--m-bar-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -14px 30px -22px rgb(18 21 58 / 0.4);
+    transform: translateY(110%);
+    visibility: hidden;
+    transition:
+      transform 0.32s var(--aw-ease-out),
+      visibility 0s linear 0.32s;
+  }
+  .m-mobile-bar[data-visible] {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 0.32s var(--aw-ease-out),
+      visibility 0s;
+  }
+  .m-mobile-bar-total {
+    display: grid;
+    flex-shrink: 0;
+    margin: 0;
+    line-height: 1.2;
+  }
+  .m-mobile-bar-total strong {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .m-mobile-bar-total small {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .m-mobile-bar .m-cta {
+    flex: 1;
+    width: auto;
+    min-height: 48px;
+    margin-top: 0;
+    padding-inline: 16px;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  /* El pie no queda tapado por la barra. */
+  .m-page:has(.m-mobile-bar) .m-foot {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
 }
 .m-secure {
   margin-top: 14px;
