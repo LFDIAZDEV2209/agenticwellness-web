@@ -150,9 +150,9 @@ export const membershipContent = {
     liveWelcome: {
       continue: "Continuar a la demostración",
       checkoutTitle: "Pago de demostración",
-      description: "Confirma un pago simulado con tu correo habilitado para esta prueba. No se realizará ningún cobro.",
+      description: "Esta es una demostración. Confirma el pago simulado con tu correo para recibir el enlace de bienvenida. No se realizará ningún cobro.",
       confirm: "Confirmar pago simulado",
-      secureNote: "Usa datos de prueba. No se envían el nombre ni los datos de la tarjeta.",
+      secureNote: "Usa la tarjeta de prueba 4242 4242 4242 4242, 12/34, CVC 123. No se envían el nombre ni los datos de la tarjeta.",
       receiptTitle: "Revisa tu correo",
       receiptHint: "Solicitamos el correo de bienvenida. Cuando llegue, abre el enlace en tu teléfono para continuar en la app.",
       recipientNotEnabled: "Este correo no está habilitado para esta prueba.",
@@ -337,9 +337,9 @@ export const membershipContent = {
     liveWelcome: {
       continue: "Continue to the demo",
       checkoutTitle: "Demo payment",
-      description: "Confirm a simulated payment with the email address approved for this test. You won’t be charged.",
+      description: "This is a demo. Confirm the simulated payment with your email to receive the welcome link. You won’t be charged.",
       confirm: "Confirm simulated payment",
-      secureNote: "Use test details. The name and card data are not sent.",
+      secureNote: "Use test card 4242 4242 4242 4242, 12/34, CVC 123. The name and card data are not sent.",
       receiptTitle: "Check your email",
       receiptHint: "We requested your welcome email. When it arrives, open the link on your phone to continue in the app.",
       recipientNotEnabled: "This email address isn’t enabled for this test.",

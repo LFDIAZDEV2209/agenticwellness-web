@@ -13,11 +13,12 @@ export type LiveCheckoutResult = "accepted" | "recipientNotEnabled" | "rate" | "
 
 export async function requestLivePaidWelcome(
   attempt: LiveCheckoutAttempt,
-  proof: string,
+  proof: string | undefined,
   signal: AbortSignal,
 ): Promise<LiveCheckoutResult> {
   try {
-    const response = await fetch("/api/auth/paid-activation/demo/confirm", {
+    const path = proof ? "confirm" : "confirm-public";
+    const response = await fetch(`/api/auth/paid-activation/demo/${path}`, {
       method: "POST",
       credentials: "omit",
       cache: "no-store",
@@ -25,7 +26,7 @@ export async function requestLivePaidWelcome(
       referrerPolicy: "no-referrer",
       headers: {
         "Content-Type": "application/json",
-        "X-Wellness-Checkout-Test": proof,
+        ...(proof ? { "X-Wellness-Checkout-Test": proof } : {}),
       },
       body: JSON.stringify(attempt),
       signal,

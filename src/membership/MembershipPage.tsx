@@ -138,7 +138,8 @@ function SectionHead({
 export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = membershipContent[language];
-  const liveTest = !CHECKOUT_URL ? checkoutTest : undefined;
+  const publicDemo = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
+  const liveTest = !CHECKOUT_URL && (Boolean(checkoutTest) || publicDemo);
 
   const [plan, setPlan] = useState<PlanId>("annual");
   const [step, setStep] = useState<Step>("plan");
@@ -290,7 +291,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
   const cscOk = /^\d{3,4}$/.test(form.csc);
   const formOk = nameOk && emailOk && cardOk && expOk && cscOk;
 
-  const confirmLiveTest = async (proof: string) => {
+  const confirmLiveTest = async (proof?: string) => {
     if (typeof crypto.randomUUID !== "function") {
       setWelcomeError("paymentError");
       return;
@@ -352,7 +353,7 @@ export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
       return;
     }
     if (liveTest) {
-      void confirmLiveTest(liveTest);
+      void confirmLiveTest(checkoutTest);
       return;
     }
     // Se pinta el estado de carga y en el siguiente fotograma arranca el mismo

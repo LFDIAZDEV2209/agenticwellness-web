@@ -18,6 +18,7 @@ const servers = [];
 const fixtureProof = Buffer.alloc(32, 91).toString("base64url");
 const checkoutPath = "/membresia";
 const confirmPath = "/api/auth/paid-activation/demo/confirm";
+const publicConfirmPath = "/api/auth/paid-activation/demo/confirm-public";
 const activationFragment = "#paymentId=22d4f47c-3585-4d35-b63b-5b653e6e0116&token=fixture-not-for-store";
 const email = "qa@example.invalid";
 const iosListing = "https://apps.apple.com/us/app/agentic-wellness/id123456789";
@@ -33,6 +34,7 @@ async function site(env = {}) {
     cwd: root,
     env: {
       ...process.env,
+      VITE_PUBLIC_DEMO_WELCOME: "",
       VITE_IOS_APP_STORE_URL: "",
       VITE_ANDROID_PLAY_STORE_URL: "",
       VITE_PAID_WELCOME_ANDROID_PACKAGE: "",
@@ -112,6 +114,30 @@ try {
     VITE_ANDROID_PLAY_STORE_URL: androidListing + "&ref=drop-me#drop-me",
     VITE_PAID_WELCOME_ANDROID_PACKAGE: androidPackage,
   });
+
+  const publicBase = await site({ VITE_PUBLIC_DEMO_WELCOME: "true" });
+  await verify("membresía pública solicita correo sin código y explica que no hay cobro", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      const requests = [];
+      await page.route(publicBase + publicConfirmPath, route => {
+        requests.push(route.request());
+        return route.fulfill({ status: 202, json: accepted(route.request().postDataJSON()) });
+      });
+      await checkout(page, publicBase, "", "4242424242424243");
+      await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
+      await expect(page.getByText(/No se realizará ningún cobro/)).toBeVisible();
+      await confirmButton(page).click();
+      await expect(page.locator("#m-card-error")).toContainText("no es válido");
+      assert.deepEqual(mutations, []);
+      await page.locator("#m-card").fill("4242424242424242");
+      await confirmButton(page).click();
+      await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+      assert.deepEqual(mutations, [publicBase + publicConfirmPath]);
+      assert.equal(requests[0].headers()["x-wellness-checkout-test"], undefined);
+      assert.deepEqual(Object.keys(requests[0].postDataJSON()).sort(),
+        ["checkoutKey", "email", "language", "paymentId", "plan", "trial"]);
+      assert.equal(requests[0].postDataJSON().email, email);
+    }));
 
   for (const [name, suffix] of [
     ["checkout público conserva Luhn y no llama al backend", ""],
