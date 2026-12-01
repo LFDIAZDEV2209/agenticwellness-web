@@ -5,7 +5,36 @@
    Contraste del texto blanco: #7a55bd 5,44:1 · #4f63c4 5,36:1 (AA).
    ===================================================================== */
 
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../assets/bricolage-latin.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Arial Bold ajustada al avance y las métricas verticales de la display. */
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700 800;
+  size-adjust: 99.69%;
+  ascent-override: 93.29%;
+  descent-override: 27.08%;
+  line-gap-override: 0%;
+}
+
 :root {
+  --aw-display: "Bricolage Grotesque", "Bricolage Fallback", "Manrope", sans-serif;
+  --aw-paper: #f5f6f9;
+  --aw-paper-2: #eceef3;
+  --aw-surface: #fff;
+  --aw-ink: #171a28;
+  --aw-ink-2: #3f4658;
+  --aw-ink-muted: #545d70;
+  --aw-line: #dce0e8;
+  --aw-nav-bg: rgb(245 246 249 / 0.94);
+  --aw-photo-ink: #0b0d17;
   --aw-primary: linear-gradient(105deg, #7a55bd 0%, #4f63c4 100%);
   --aw-primary-shadow: 0 10px 26px -12px rgb(79 99 196 / 0.6);
   --aw-primary-shadow-hover: 0 16px 34px -14px rgb(79 99 196 / 0.7);
@@ -19,6 +48,14 @@
   --aw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 :root[data-theme="dark"] {
+  --aw-paper: #0b0d17;
+  --aw-paper-2: #151824;
+  --aw-surface: #1b1f2d;
+  --aw-ink: #f0f1f6;
+  --aw-ink-2: #d1d5e0;
+  --aw-ink-muted: #afb6c7;
+  --aw-line: #343a4c;
+  --aw-nav-bg: rgb(11 13 23 / 0.94);
   --aw-primary-shadow: 0 10px 28px -12px rgb(122 85 189 / 0.55);
   --aw-primary-shadow-hover: 0 16px 36px -14px rgb(122 85 189 / 0.65);
   --aw-primary-shadow-press: 0 4px 12px -6px rgb(122 85 189 / 0.5);

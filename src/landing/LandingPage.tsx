@@ -31,6 +31,7 @@ import { ROUTES, navigate } from "../router";
 import { usePageMeta } from "../seo/usePageMeta";
 import { whatsappUrl } from "../config/contact";
 import { BrandMark } from "../components/BrandMark";
+import { AgentPresence } from "../components/AgentPresence";
 import { BRAND, landingContent } from "./content";
 import appHome from "../assets/aw/app-home.webp";
 import appHome400 from "../assets/aw/app-home-400.webp";
@@ -57,8 +58,7 @@ type Content = (typeof landingContent)["es"];
 /*
  * Imágenes responsive. El hero vive en public/media con nombre versionado porque
  * index.html lo precarga en la home: HERO_SRCSET/HERO_SIZES deben coincidir con
- * los atributos data-hero-* de index.html. Los `sizes` salen del ancho intrínseco
- * que necesita cada `object-fit: cover` medido en 390/768/1024/1440.
+ * los atributos data-hero-* de index.html para reutilizar la descarga.
  */
 const HERO_SRCSET =
   "/media/hero-runner-v1-480.webp 480w, /media/hero-runner-v1-720.webp 720w, /media/hero-runner-v1-960.webp 960w, /media/hero-runner-v1-1200.webp 1200w";
@@ -69,7 +69,6 @@ const srcset = (small: string, smallW: number, large: string, largeW: number) =>
 const TILE_LG_SIZES = "(min-width: 1200px) 592px, (min-width: 1024px) 45vw, 90vw";
 const TILE_SM_SIZES = "(min-width: 1200px) 288px, (min-width: 1024px) 22vw, (min-width: 768px) 45vw, 90vw";
 const WIDE_SIZES = "(min-width: 1200px) 628px, (min-width: 1024px) 48vw, 90vw";
-const PHONE_HERO_SIZES = "(min-width: 768px) 194px, 128px";
 const PHONE_SIZES = "(min-width: 1024px) 280px, 245px";
 
 /** Detecta la preferencia de movimiento reducido y reacciona a sus cambios. */
@@ -112,7 +111,7 @@ export function LandingPage() {
         onToggleTheme={toggleTheme}
         onToggleLanguage={toggleLanguage}
       />
-      <main id="contenido">
+      <main id="contenido" tabIndex={-1}>
         <Hero c={c} />
         <AgentSection c={c} />
         <Platform c={c} />
@@ -222,88 +221,55 @@ function Header({
 }
 
 /* ------------------------------------------------------------------ */
-/* Orbe del agente (avatar animado)                                    */
-/* ------------------------------------------------------------------ */
-
-function AgentOrb({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  return (
-    <span className={`aw-orb aw-orb-${size}`} aria-hidden="true">
-      <span className="aw-orb-glow" />
-      <span className="aw-orb-ring" />
-      <span className="aw-orb-core">
-        <span className="aw-orb-eye" />
-        <span className="aw-orb-eye" />
-      </span>
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Hero                                                                */
 /* ------------------------------------------------------------------ */
 
 function Hero({ c }: { c: Content }) {
   return (
-    <section className="aw-hero" id="top">
-      <div className="aw-hero-copy">
-        <p className="aw-eyebrow">
-          <Lightning size={14} weight="fill" aria-hidden />
-          {c.hero.eyebrow}
-        </p>
-        <h1 className="aw-hero-title">
-          {c.hero.title[0]} <span className="aw-ink">{c.hero.title[1]}</span>
-        </h1>
-        <p className="aw-hero-lead">{c.hero.lead}</p>
-        <div className="aw-hero-ctas">
-          <a className="aw-btn aw-btn-primary aw-action" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
-            <ShoppingCartSimple size={18} weight="bold" aria-hidden />
-            {c.join}
-            <ArrowRight size={18} weight="bold" aria-hidden />
-          </a>
-          <a className="aw-btn aw-btn-ghost" href="#app">
-            {c.seeApp}
-          </a>
+    <section className="aw-hero" id="top" aria-labelledby="hero-title">
+      <figure className="aw-hero-photo">
+        <img
+          src="/media/hero-runner-v1-960.webp"
+          srcSet={HERO_SRCSET}
+          sizes={HERO_SIZES}
+          alt={c.hero.imageAlt}
+          width={1500}
+          height={895}
+          fetchPriority="high"
+          decoding="async"
+        />
+      </figure>
+      <div className="aw-hero-layout">
+        <div className="aw-hero-copy">
+          <h1 className="aw-hero-title" id="hero-title">
+            <span>{c.hero.title[0]}</span>{" "}
+            <span>{c.hero.title[1]}</span>{" "}
+            <span>{c.hero.title[2]}</span>
+          </h1>
+          <p className="aw-hero-lead">{c.hero.lead}</p>
+          <div className="aw-hero-ctas">
+            <a className="aw-btn aw-btn-primary aw-action" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
+              <ShoppingCartSimple size={18} weight="bold" aria-hidden />
+              {c.join}
+              <ArrowRight size={18} weight="bold" aria-hidden />
+            </a>
+            <a className="aw-btn aw-btn-ghost" href="#app">
+              {c.seeApp}
+            </a>
+          </div>
         </div>
-      </div>
-
-      <div className="aw-hero-visual">
-        <figure className="aw-hero-photo">
-          <img
-            src="/media/hero-runner-v1-960.webp"
-            srcSet={HERO_SRCSET}
-            sizes={HERO_SIZES}
-            alt={c.hero.imageAlt}
-            width={1500}
-            height={895}
-            fetchPriority="high"
-            decoding="async"
-          />
-        </figure>
-
-        {/* Datos ilustrativos de una sesión de carrera (no son métricas reales). */}
-        <div className="aw-float aw-float-pulse" role="group" aria-label={c.hero.pulse.label}>
-          <span className="aw-float-icon">
-            <Heartbeat size={20} weight="fill" aria-hidden />
-          </span>
-          <span className="aw-float-text">
-            <small>{c.hero.pulse.label}</small>
-            <strong>
-              {c.hero.pulse.value} <em>{c.hero.pulse.unit}</em>
-            </strong>
-          </span>
-          <span className="aw-zone">{c.hero.pulse.zone}</span>
-          <svg className="aw-ecg" viewBox="0 0 120 32" aria-hidden="true">
-            <path d="M0 18h26l6-10 7 20 6-14 5 4h22l5-12 7 22 5-10h31" />
-          </svg>
-        </div>
-
-        <div className="aw-float aw-float-bubble">
-          <AgentOrb size="sm" />
-          <p>{c.hero.bubble}</p>
-        </div>
-
-        <div className="aw-hero-phone">
-          <Phone src={appHome} srcSet={SCREEN_SRCSETS[2]} sizes={PHONE_HERO_SIZES} alt={c.hero.phoneAlt} priority />
+        <div className="aw-hero-agent">
+          <AgentPresence size="hero" state="speaking" label={c.hero.eyebrow} />
+          <div className="aw-hero-note">
+            <p>{c.hero.bubble}</p>
+            {/* Lectura ilustrativa de una sesión de carrera. */}
+            <p className="aw-hero-pulse">
+              <Heartbeat size={16} weight="fill" aria-hidden />
+              <span>{c.hero.pulse.label}</span>
+              <strong>{c.hero.pulse.value} {c.hero.pulse.unit}</strong>
+              <span>· {c.hero.pulse.zone}</span>
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -315,14 +281,12 @@ function Phone({
   srcSet,
   sizes = PHONE_SIZES,
   alt,
-  priority = false,
   island = true,
 }: {
   src: string;
   srcSet?: string;
   sizes?: string;
   alt: string;
-  priority?: boolean;
   /** Las capturas del diseño ya traen su propia isla: no duplicarla. */
   island?: boolean;
 }) {
@@ -336,7 +300,7 @@ function Phone({
         alt={alt}
         width={800}
         height={1737}
-        loading={priority ? "eager" : "lazy"}
+        loading="lazy"
         decoding="async"
       />
     </div>
@@ -353,9 +317,12 @@ function AgentSection({ c }: { c: Content }) {
   // 0: vacío, 1: mensaje del usuario, 2: escribiendo, 3: respuesta, 4: sugerencias.
   const [stage, setStage] = useState(0);
   const [run, setRun] = useState(0);
+  const visibleStage = reduced ? 4 : stage;
+  const state = (["idle", "listening", "thinking", "speaking", "idle"] as const)[visibleStage];
 
   // Arranca la secuencia la primera vez que la tarjeta entra en pantalla.
   useEffect(() => {
+    if (reduced) return;
     const el = ref.current;
     if (!el) return;
     const observer = new IntersectionObserver(
@@ -369,14 +336,10 @@ function AgentSection({ c }: { c: Content }) {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [reduced]);
 
   useEffect(() => {
-    if (run === 0) return;
-    if (reduced) {
-      setStage(4);
-      return;
-    }
+    if (run === 0 || reduced) return;
     setStage(0);
     const timers = [
       window.setTimeout(() => setStage(1), 250),
@@ -390,38 +353,36 @@ function AgentSection({ c }: { c: Content }) {
   return (
     <section className="aw-section aw-agent" id="agente" aria-labelledby="agent-title">
       <div className="aw-agent-head">
-        <AgentOrb size="lg" />
         <h2 id="agent-title" className="aw-h2">
           {c.agent.title}
         </h2>
         <p className="aw-lead">{c.agent.lead}</p>
+        <AgentPresence size={184} state={state} />
       </div>
 
       <div className="aw-chat" ref={ref}>
         <div className="aw-chat-log" aria-live="polite">
-          {stage >= 1 && <p className="aw-msg aw-msg-user">{c.agent.user}</p>}
-          {stage === 2 && (
-            <p className="aw-msg aw-msg-agent aw-typing" aria-label={c.agent.typing}>
-              <span />
-              <span />
-              <span />
-            </p>
-          )}
-          {stage >= 3 && (
-            <div className="aw-msg-row">
-              <AgentOrb size="sm" />
+          <p className="aw-msg aw-msg-user" data-pending={visibleStage < 1 || undefined}>{c.agent.user}</p>
+          <div className="aw-chat-response">
+            <div className="aw-msg-row" data-pending={visibleStage < 3 || undefined}>
+              <AgentPresence size={40} state={state} />
               <p className="aw-msg aw-msg-agent">{c.agent.reply}</p>
             </div>
-          )}
-          {stage >= 4 && (
-            <ul className="aw-chips" aria-label="Sugerencias">
-              {c.agent.chips.map((chip, i) => (
-                <li key={chip} style={{ "--i": i } as CSSProperties}>
-                  {chip}
-                </li>
-              ))}
-            </ul>
-          )}
+            {visibleStage === 2 && (
+              <p className="aw-msg aw-msg-agent aw-typing" role="status" aria-label={c.agent.typing}>
+                <span />
+                <span />
+                <span />
+              </p>
+            )}
+          </div>
+          <ul className="aw-chips" aria-label={c.agent.suggestions} data-pending={visibleStage < 4 || undefined}>
+            {c.agent.chips.map((chip, i) => (
+              <li key={chip} style={{ "--i": i } as CSSProperties}>
+                {chip}
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="aw-chat-input" aria-hidden="true">
           <span className="aw-chat-plus">
@@ -433,15 +394,19 @@ function AgentSection({ c }: { c: Content }) {
             <PaperPlaneRight size={16} weight="fill" />
           </span>
         </div>
-        <button
-          type="button"
-          className="aw-replay"
-          onClick={() => setRun((r) => r + 1)}
-          disabled={stage < 4}
-        >
-          <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
-          {c.agent.replay}
-        </button>
+        {!reduced && (
+          <button
+            type="button"
+            className="aw-replay"
+            onClick={() => {
+              if (visibleStage === 4) setRun((r) => r + 1);
+            }}
+            aria-disabled={visibleStage < 4 || undefined}
+          >
+            <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
+            {c.agent.replay}
+          </button>
+        )}
       </div>
     </section>
   );
@@ -498,7 +463,7 @@ function Platform({ c }: { c: Content }) {
           <img className="aw-tile-img" src={nutritionImg} srcSet={srcset(nutritionImg640, 640, nutritionImg, 1000)} sizes={TILE_LG_SIZES} alt={it.nutrition.alt} width={1000} height={1000} loading="lazy" decoding="async" />
         </Tile>
 
-        <Tile area="adherence" icon={<Target size={20} weight="duotone" />} title={it.adherence.title} text={it.adherence.text} tone="soft">
+        <Tile area="adherence" icon={<Target size={20} weight="duotone" />} title={it.adherence.title} text={it.adherence.text} tone="detail">
           <div className="aw-ring" role="img" aria-label={`${done} / ${total} ${it.adherence.ring}`}>
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <circle className="aw-ring-track" cx="60" cy="60" r="52" />
@@ -529,7 +494,7 @@ function Platform({ c }: { c: Content }) {
           <img className="aw-tile-img" src={workoutImg} srcSet={srcset(workoutImg640, 640, workoutImg, 1200)} sizes={TILE_LG_SIZES} alt={it.exercise.alt} width={1200} height={800} loading="lazy" decoding="async" />
         </Tile>
 
-        <Tile area="meds" icon={<Pill size={20} weight="duotone" />} title={it.meds.title} text={it.meds.text} tone="gradient">
+        <Tile area="meds" icon={<Pill size={20} weight="duotone" />} title={it.meds.title} text={it.meds.text} tone="detail">
           <div className="aw-reminder" aria-hidden="true">
             <span className="aw-reminder-icon">
               <Pill size={18} weight="fill" />
@@ -593,10 +558,10 @@ function AppShowcase({ c }: { c: Content }) {
     <section className="aw-section aw-app" id="app" aria-labelledby="app-title">
       <div className="aw-app-grid">
         <div className="aw-app-copy">
-          <p className="aw-eyebrow">{c.app.eyebrow}</p>
           <h2 id="app-title" className="aw-h2">
             {c.app.title}
           </h2>
+          <p className="aw-app-caption">{c.app.eyebrow}</p>
           <ol className="aw-steps">
             {c.app.steps.map((step, i) => (
               <li
@@ -745,7 +710,7 @@ function FinalCta({ c }: { c: Content }) {
     <section className="aw-cta" aria-labelledby="cta-title">
       <img className="aw-cta-img" src={hydrationImg} srcSet={srcset(hydrationImg640, 640, hydrationImg, 1000)} sizes={WIDE_SIZES} alt={c.cta.imageAlt} width={1000} height={1500} loading="lazy" decoding="async" />
       <div className="aw-cta-inner">
-        <AgentOrb size="md" />
+        <AgentPresence size={64} />
         <h2 id="cta-title" className="aw-cta-title">
           {c.cta.title}
         </h2>
@@ -757,7 +722,7 @@ function FinalCta({ c }: { c: Content }) {
             <ArrowRight size={18} weight="bold" aria-hidden />
           </a>
           <a
-            className="aw-btn aw-btn-glass"
+            className="aw-btn aw-btn-dark"
             href={whatsappUrl(c.cta.whatsappMessage)}
             target="_blank"
             rel="noopener noreferrer"
