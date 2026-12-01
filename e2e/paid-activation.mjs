@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { fillMockCard } from "./mock-card.mjs";
 
 // COP_E2E_PAID_SMOKE_ONLY=true comprueba solo la entrada de la demo en Vite.
 // La prueba completa usa el Gateway local, Mailpit con --enable-chaos y una base copp_review_*.
@@ -63,12 +64,13 @@ async function beginCheckout(page, english = false) {
 async function confirmPayment(page, email, english = false) {
   const confirm = await beginCheckout(page, english);
   await page.locator('input[type="email"]').fill(email);
+  await fillMockCard(page);
   const pending = responseFor(page, confirmPath);
   await confirm.click();
   const response = await pending;
   assert.equal(response.status(), 202);
   const payload = response.request().postDataJSON();
-  assert.deepEqual(Object.keys(payload).sort(), ["email", "language", "paymentId", "plan"]);
+  assert.deepEqual(Object.keys(payload).sort(), ["checkoutKey", "email", "language", "paymentId", "plan", "trial"]);
   assert.equal(payload.email.toLowerCase(), email.toLowerCase());
   assert.equal(payload.plan, "monthly");
   assert.equal(payload.language, english ? "en" : "es");

@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { preview } from "vite";
+import { fillMockCard, mockCardholder, mockCardNumber } from "./mock-card.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const app = process.env.COP_PLAYWRIGHT_APP_DIR ??
@@ -22,6 +23,8 @@ const fingerprint = Array(32).fill("AB").join(":"); // No corresponde a ningún 
 const gateway = "https://paid-gateway.example.invalid";
 const paymentPath = "/api/auth/paid-activation/demo";
 const fragment = "#paymentId=22d4f47c-3585-4d35-b63b-5b653e6e0116&token=test-must-not-leak";
+const invalidMockCard = "4242 4242 4242 4241";
+const invalidCardMessage = "El número de tarjeta no es válido. Revísalo e inténtalo de nuevo.";
 const browser = await chromium.launch();
 const servers = [];
 let cases = 0;
@@ -79,6 +82,12 @@ async function testPage(base, device, run) {
   } finally {
     await context.close();
   }
+}
+
+async function assertNoStoredCard(page) {
+  const stored = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  assert.ok(!stored.includes(mockCardNumber) && !stored.includes(mockCardNumber.replaceAll(" ", "")));
+  assert.ok(!stored.includes(mockCardholder));
 }
 
 try {
@@ -157,7 +166,7 @@ try {
       }]);
     }));
 
-  await verify("Checkout staging confirma, recupera el recibo y reenvía al Gateway con su clave", () =>
+  await verify("Checkout staging conserva Luhn, confirma sin enviar la tarjeta y permite reenviar", () =>
     testPage(listed, devices["Desktop Chrome"], async (page) => {
       const requests = [];
       let receipt;
@@ -191,11 +200,22 @@ try {
       await expect(page.getByRole("banner").getByText("Agentic Wellness AI", { exact: true })).toBeVisible();
       await page.locator('label.m-plan:has(input[value="monthly"])').click();
       await page.getByRole("button", { name: "Continuar a la demostración" }).click();
-      await expect(page.getByRole("textbox", { name: "Número de tarjeta", exact: true })).toHaveCount(0);
+      const card = page.getByRole("textbox", { name: "Número de tarjeta", exact: true });
+      await expect(card).toBeVisible();
+      await expect(card).toHaveAttribute("autocomplete", "off");
       await page.getByRole("textbox", { name: "Correo electrónico", exact: true }).fill("qa@example.invalid", { timeout: 4000 });
-      await page.getByRole("button", { name: "Confirmar pago simulado" }).click();
+      const submit = page.getByRole("button", { name: "Confirmar pago simulado" });
+      await fillMockCard(page, invalidMockCard);
+      await submit.click();
+      await expect(page.getByText(invalidCardMessage, { exact: true })).toBeVisible();
+      await expect(card).toBeFocused();
+      assert.deepEqual(requests, []);
+
+      await card.fill(mockCardNumber);
+      await submit.click();
       await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
       await expect(page.getByText(/Solicitamos el correo de bienvenida/)).toBeVisible();
+      await assertNoStoredCard(page);
       await page.reload();
       await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
       await page.getByRole("button", { name: "Reenviar correo de bienvenida" }).click();
@@ -203,6 +223,7 @@ try {
       assert.equal(requests.length, 3);
       const [confirm, lookup, resend] = requests;
       assert.equal(confirm.suffix, "/confirm");
+      assert.deepEqual(Object.keys(confirm.body).sort(), ["checkoutKey", "email", "language", "paymentId", "plan", "trial"]);
       assert.equal(confirm.body.email, "qa@example.invalid");
       assert.equal(confirm.body.trial, false);
       assert.match(confirm.body.checkoutKey, /^[a-f0-9-]{36}$/);
@@ -213,7 +234,7 @@ try {
       assert.ok(requests.every(request => request.cookie === undefined));
     }));
 
-  await verify("El build público mantiene la simulación en navegador, sin mutaciones HTTP", () =>
+  await verify("El build público valida la tarjeta y simula solo en el navegador", () =>
     testPage(prod, devices["Desktop Chrome"], async (page, external, mutations) => {
       await page.goto(prod + "/");
       await expect(page.getByRole("heading", { name: "Bienestar con IA, a tu ritmo." })).toBeVisible();
@@ -222,8 +243,17 @@ try {
       await page.getByRole("button", { name: "Continuar a la demostración" }).click();
       await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Correo electrónico", exact: true })).toHaveCount(0);
-      await page.getByRole("button", { name: /^Simular pago/ }).click();
+      const card = page.getByRole("textbox", { name: "Número de tarjeta", exact: true });
+      const submit = page.getByRole("button", { name: /^Simular pago/ });
+      await expect(card).toBeVisible();
+      await fillMockCard(page, invalidMockCard);
+      await submit.click();
+      await expect(page.getByText(invalidCardMessage, { exact: true })).toBeVisible();
+
+      await card.fill(mockCardNumber);
+      await submit.click();
       await expect(page.getByRole("region", { name: "Estado de la membresía de demostración" }).getByRole("status")).toHaveText("Activa");
+      await assertNoStoredCard(page);
       assert.deepEqual(external, []);
       assert.deepEqual(mutations, []);
     }));

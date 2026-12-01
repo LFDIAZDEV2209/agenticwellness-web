@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { fillMockCard } from "./mock-card.mjs";
 
 const playwrightApp = process.env.COP_PLAYWRIGHT_APP_DIR ??
   ["../../mobile", "../../antares-paciente"]
@@ -57,6 +58,7 @@ async function confirmedCheckout(page, email, loseResponse = false, locale = "es
   await expect(heading).toBeVisible();
   const field = page.getByRole("textbox", { name: english ? "Email" : "Correo electrónico", exact: true });
   await field.fill(email);
+  await fillMockCard(page);
   let paymentId;
   if (loseResponse) {
     const routePattern = "**" + auth + "/confirm";

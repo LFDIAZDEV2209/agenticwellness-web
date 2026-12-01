@@ -123,7 +123,7 @@ export const membershipContent = {
       eyebrow: "PASO 2",
       title: "Pago seguro",
       description:
-        "Revisa tu membresía y completa los datos de la tarjeta. Demostración: nada sale de esta página.",
+        "Revisa tu membresía. Te llevaremos al proveedor de pagos para ingresar tu tarjeta; este sitio no la recibe.",
       contactTitle: "Tus datos",
       name: "Nombre completo",
       email: "Correo electrónico",
@@ -137,6 +137,8 @@ export const membershipContent = {
       expiryHint: "Formato: MM/AA",
       expiryPlaceholder: "MM/AA",
       cscHint: "3 o 4 dígitos",
+      demoCard:
+        "Demostración: usa la tarjeta de prueba publicada 4242 4242 4242 4242, vencimiento 12/34 y código 123. No ingreses una tarjeta real; los datos no se guardan ni se envían.",
       pay: "Pagar",
       back: "Volver a mi plan",
       processing: "Procesando pago…",
@@ -145,7 +147,7 @@ export const membershipContent = {
       errorForm: "Completa los campos marcados.",
       whatsapp: "¿Prefieres ayuda humana? Continuar en WhatsApp",
       recap: { title: "Recibo de tu membresía" },
-      secureNote: "Cifrado en tránsito. Demostración: los datos no se envían.",
+      secureNote: "El proveedor de pagos recibe tu tarjeta en su propia página; aquí solo enviamos el plan elegido.",
     },
     processing: {
       title: "Activando tu membresía",
@@ -337,7 +339,7 @@ export const membershipContent = {
       eyebrow: "STEP 2",
       title: "Secure payment",
       description:
-        "Review your membership and complete the card details. Demonstration: nothing leaves this page.",
+        "Review your membership. We’ll take you to the payment provider to enter your card; this site never receives it.",
       contactTitle: "Your details",
       name: "Full name",
       email: "Email address",
@@ -351,6 +353,8 @@ export const membershipContent = {
       expiryHint: "Format: MM/YY",
       expiryPlaceholder: "MM/YY",
       cscHint: "3 or 4 digits",
+      demoCard:
+        "Demonstration: use the published test card 4242 4242 4242 4242, expiration 12/34 and code 123. Don’t enter a real card; the details aren’t saved or sent.",
       pay: "Pay",
       back: "Back to my plan",
       processing: "Processing payment…",
@@ -358,7 +362,7 @@ export const membershipContent = {
       errorForm: "Please complete the marked fields.",
       whatsapp: "Rather talk to a person? Continue on WhatsApp",
       recap: { title: "Membership receipt" },
-      secureNote: "Encrypted in transit. Demonstration: data is not sent.",
+      secureNote: "The payment provider collects your card on its own page; we only send the plan you chose.",
     },
     processing: {
       title: "Activating your membership",
