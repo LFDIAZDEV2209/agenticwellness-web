@@ -4,12 +4,13 @@ export interface LiveCheckoutAttempt {
   paymentId: string;
   plan: PlanId;
   email: string;
+  memberName: string;
   language: "es" | "en";
   trial: false;
   checkoutKey: string;
 }
 
-export type LiveCheckoutResult = "accepted" | "recipientNotEnabled" | "rate" | "paymentError";
+export type LiveCheckoutResult = { supportReference: string } | "recipientNotEnabled" | "rate" | "paymentError";
 
 export async function requestLivePaidWelcome(
   attempt: LiveCheckoutAttempt,
@@ -41,8 +42,10 @@ export async function requestLivePaidWelcome(
     return receipt?.paymentId === attempt.paymentId &&
       receipt.plan === attempt.plan &&
       receipt.membershipStatus === "active" &&
-      receipt.membershipPaid === true
-      ? "accepted"
+      receipt.membershipPaid === true &&
+      typeof receipt.supportReference === "string" &&
+      /^AW-[0-9]{6,19}$/.test(receipt.supportReference)
+      ? { supportReference: receipt.supportReference }
       : "paymentError";
   } catch {
     return "paymentError";
