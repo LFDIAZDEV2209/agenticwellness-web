@@ -59,6 +59,8 @@ jobs:
       - name: Validar artefacto
         run: |
           test -f dist/index.html
+          node scripts/check-ios-association.mjs
+          cmp public/.well-known/apple-app-site-association dist/.well-known/apple-app-site-association
           test -d dist/assets
           test "$(ls dist/assets | wc -l)" -gt 0
 
@@ -67,6 +69,7 @@ jobs:
           name: web-dist
           path: dist
           retention-days: 7
+          include-hidden-files: true
 
   deploy:
     needs: build
@@ -95,7 +98,14 @@ jobs:
           aws s3 sync dist "s3://$WEB_BUCKET" \
             --exclude "index.html" \
             --exclude "assets/*" \
+            --exclude ".well-known/apple-app-site-association" \
             --cache-control "public, max-age=3600"
+
+      - name: Publicar asociación iOS como JSON
+        run: |
+          aws s3 cp dist/.well-known/apple-app-site-association "s3://$WEB_BUCKET/.well-known/apple-app-site-association" \
+            --cache-control "public, max-age=300" \
+            --content-type "application/json"
 
       - name: Publicar index.html sin caché
         run: |

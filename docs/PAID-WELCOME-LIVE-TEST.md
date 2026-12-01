@@ -8,3 +8,12 @@
 - Cuando existan fichas reales, el build admite `VITE_IOS_APP_STORE_URL`, `VITE_ANDROID_PLAY_STORE_URL` y `VITE_PAID_WELCOME_ANDROID_PACKAGE`. Solo se aceptan URLs HTTPS de las tiendas oficiales. La ficha de Android debe coincidir con el paquete configurado.
 
 Para comprobar el build de producción en navegador sin llamar a servicios reales, ejecuta `node e2e/live-paid-welcome.mjs`. Puede indicarse el directorio que contiene Playwright mediante `COP_PLAYWRIGHT_APP_DIR`.
+
+## Asociación iOS
+
+El archivo en `public/.well-known/apple-app-site-association` limita el App
+ID `XZSSM34MU6.com.coppadresd.mobile` a las dos rutas del correo. El deploy lo
+publica como JSON. En CloudFront, `agenticwellness-spa-rewriter` debe ejecutar
+la versión de `ops/spa-rewriter.js` para servir ese archivo sin enviarlo al SPA.
+Verifica con `node scripts/check-ios-association.mjs`. La asociación no habilita
+el alta nativa ni cambia el checkout.
