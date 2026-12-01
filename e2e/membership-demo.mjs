@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fillMockCard } from "./mock-card.mjs";
 
 const mobileCandidates = ["../../mobile", "../../antares-paciente"].map((relative) =>
   path.resolve(import.meta.dirname, relative),
@@ -32,6 +33,7 @@ try {
   await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
   await expect(page.locator('input[autocomplete^="cc-"]')).toHaveCount(0);
   await expect(page.locator('input[autocomplete="email"]')).toHaveCount(0);
+  await fillMockCard(page);
   await page.getByRole("button", { name: /^Simular pago/ }).click();
 
   const membership = page.getByRole("region", { name: "Estado de la membresía de demostración" });

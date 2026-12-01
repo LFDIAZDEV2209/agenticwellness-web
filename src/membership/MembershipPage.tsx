@@ -8,6 +8,8 @@ import { BrandMark } from "../components/BrandMark";
 import { CHECKOUT_URL, PLANS, selectionReference, totalsOf, usd } from "./data";
 import type { PlanId } from "./data";
 import { membershipContent } from "./content";
+import { EMPTY_CARD, MockCardFields, focusFirstInvalid, invalidCardFields } from "./MockCardFields";
+import type { MockCard } from "./MockCardFields";
 import {
   activateDemoMembership,
   currentDemoStatus,
@@ -35,21 +37,6 @@ import "../styles/membership.css";
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const digitsOf = (value: string, max = 19) =>
-  value.replace(/\D/g, "").slice(0, max);
-
-/** Formato de tarjeta en grupos de 4 (1234 5678 9012 3456). */
-const formatCardNumber = (value: string) =>
-  digitsOf(value)
-    .replace(/(\d{4})(?=\d)/g, "$1 ")
-    .trim();
-
-/** Vencimiento autoformateado como MM/AA. */
-const formatExpiry = (value: string) => {
-  const d = digitsOf(value, 4);
-  return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
-};
 
 /** Anima el monto del resumen con interpolación suave (respeta reduce). */
 function useCountUp(target: number): number {
@@ -82,19 +69,11 @@ function useCountUp(target: number): number {
 /* ------------------------------------------------------------------ */
 
 type CardForm = {
-  name: string;
   email: string;
-  card: string;
-  exp: string;
-  csc: string;
 };
 
 const EMPTY_FORM: CardForm = {
-  name: "",
   email: "",
-  card: "",
-  exp: "",
-  csc: "",
 };
 
 type Step = "plan" | "checkout" | "processing" | "done";
@@ -162,6 +141,9 @@ export function MembershipPage() {
   const [step, setStep] = useState<Step>(demoMembership ? "done" : savedAttempt ? "checkout" : "plan");
   const [stage, setStage] = useState(0);
   const [form, setForm] = useState<CardForm>(EMPTY_FORM);
+  // Tarjeta de demostración: solo en memoria, nunca se guarda ni se envía.
+  const [card, setCard] = useState<MockCard>(EMPTY_CARD);
+  const [cardErrors, setCardErrors] = useState<ReturnType<typeof invalidCardFields>>([]);
   const [paidFeedback, setPaidFeedback] = useState<PaidDemoFeedback>({
     kind: savedAttempt ? "recovering" : "idle",
   });
@@ -274,6 +256,17 @@ export function MembershipPage() {
         ];
 
   const goCheckout = () => setStep("checkout");
+  const clearCard = () => {
+    setCard(EMPTY_CARD);
+    setCardErrors([]);
+  };
+  /** Valida la tarjeta de demostración; si falla, marca y enfoca el primer campo. */
+  const cardBlocksPayment = () => {
+    const invalid = invalidCardFields(card);
+    setCardErrors(invalid);
+    focusFirstInvalid(invalid);
+    return invalid.length > 0;
+  };
   const goBack = () => {
     if (paidRequestPending.current || paidBusy) return;
     if (showPaidActivationDemo && paidReceipt) {
@@ -282,6 +275,7 @@ export function MembershipPage() {
       setForm(EMPTY_FORM);
       paidAttempt.current = null;
     }
+    clearCard();
     setPaidFeedback({ kind: "idle" });
     timers.current.forEach(clearTimeout);
     timers.current = [];
@@ -301,6 +295,7 @@ export function MembershipPage() {
 
   const startProcessing = () => {
     if (timers.current.length > 0) return;
+    clearCard();
     setStage(0);
     setStep("processing");
     for (let i = 1; i <= 3; i++) {
@@ -323,6 +318,7 @@ export function MembershipPage() {
     setPaidReceipt(receipt);
     setPlan(settledPlan);
     setForm(EMPTY_FORM);
+    clearCard();
     setPaidFeedback({ kind: "idle" });
     setStep("done");
   }
@@ -395,10 +391,14 @@ export function MembershipPage() {
     if (showPaidActivationDemo) {
       if (paidRequestPending.current || paidBusy) return;
       const email = form.email.trim();
+      const trial = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "trial";
+      // El pago simulado exige una tarjeta de demostración válida (Luhn); la prueba no la necesita.
+      // La tarjeta nunca forma parte del cuerpo enviado.
+      if (trial) setCardErrors([]);
+      else if (cardBlocksPayment()) return;
       try {
         const paymentId = paidAttempt.current?.paymentId ?? crypto.randomUUID();
         const checkoutKey = paidAttempt.current?.checkoutKey ?? crypto.randomUUID();
-        const trial = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "trial";
         // La referencia y su autorización sobreviven a una respuesta perdida.
         paidAttempt.current = { paymentId, plan, checkoutKey };
         savePaidDemoAttempt(paidAttempt.current);
@@ -409,11 +409,12 @@ export function MembershipPage() {
       return;
     }
     if (CHECKOUT_URL) {
-      // Pasarela real: mismo contrato client_reference_id que el mock original.
+      // Pasarela alojada: la tarjeta se ingresa solo en el proveedor; aquí únicamente viaja el plan.
       const url = `${CHECKOUT_URL}${CHECKOUT_URL.includes("?") ? "&" : "?"}client_reference_id=${encodeURIComponent(selectionReference({ plan }))}`;
       window.location.assign(url);
       return;
     }
+    if (cardBlocksPayment()) return;
     startProcessing();
   };
 
@@ -613,124 +614,18 @@ export function MembershipPage() {
             />
           </div>
         )}
-        {CHECKOUT_URL && (
-          <>
-            <fieldset className="m-fieldset">
-              <legend>{c.checkout.contactTitle}</legend>
-              <div className="m-field">
-                <label htmlFor="m-name">{c.checkout.name}</label>
-                <input
-                  id="m-name"
-                  name="name"
-                  autoComplete="name"
-                  enterKeyHint="next"
-                  value={form.name}
-                  onChange={(e) => {
-                    setForm({ ...form, name: e.target.value });
-                  }}
-                />
-              </div>
-              <div className="m-field">
-                <label htmlFor="m-email">{c.checkout.email}</label>
-                <input
-                  id="m-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder={c.checkout.emailPlaceholder}
-                  enterKeyHint="next"
-                  value={form.email}
-                  onChange={(e) => {
-                    setForm({ ...form, email: e.target.value });
-                  }}
-                />
-              </div>
-            </fieldset>
-
-            <fieldset className="m-fieldset is-card">
-              <legend>
-                <Icon name="card" size={17} />
-                {c.checkout.cardTitle}
-              </legend>
-              <div className="m-field">
-                <label htmlFor="m-card">{c.checkout.cardNumber}</label>
-                <span className="m-hint" id="m-card-hint">
-                  {c.checkout.numberHint}
-                </span>
-                <input
-                  id="m-card"
-                  name="cc-number"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="cc-number"
-                  maxLength={19}
-                  aria-describedby="m-card-hint"
-                  placeholder="1234 5678 9012 3456"
-                  enterKeyHint="next"
-                  value={form.card}
-                  onChange={(e) => {
-                    setForm({ ...form, card: formatCardNumber(e.target.value) });
-                  }}
-                />
-              </div>
-              <div className="m-field">
-                <label htmlFor="m-ccname">{c.checkout.cardName}</label>
-                <input
-                  id="m-ccname"
-                  name="cc-name"
-                  type="text"
-                  autoComplete="cc-name"
-                  maxLength={50}
-                  enterKeyHint="next"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </div>
-              <div className="m-field-row">
-                <div className="m-field">
-                  <label htmlFor="m-exp">{c.checkout.expiry}</label>
-                  <span className="m-hint" id="m-exp-hint">
-                    {c.checkout.expiryHint}
-                  </span>
-                  <input
-                    id="m-exp"
-                    name="cc-exp"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="cc-exp"
-                    maxLength={5}
-                    aria-describedby="m-exp-hint"
-                    placeholder={c.checkout.expiryPlaceholder}
-                    enterKeyHint="next"
-                    value={form.exp}
-                    onChange={(e) => {
-                      setForm({ ...form, exp: formatExpiry(e.target.value) });
-                    }}
-                  />
-                </div>
-                <div className="m-field">
-                  <label htmlFor="m-csc">{c.checkout.csc}</label>
-                  <span className="m-hint" id="m-csc-hint">
-                    {c.checkout.cscHint}
-                  </span>
-                  <input
-                    id="m-csc"
-                    name="cc-csc"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="cc-csc"
-                    maxLength={4}
-                    aria-describedby="m-csc-hint"
-                    enterKeyHint="done"
-                    value={form.csc}
-                    onChange={(e) => {
-                      setForm({ ...form, csc: digitsOf(e.target.value, 4) });
-                    }}
-                  />
-                </div>
-              </div>
-            </fieldset>
-          </>
+        {/* La pasarela alojada (CHECKOUT_URL) recibe la tarjeta en su propia página: aquí no hay campos. */}
+        {(showPaidActivationDemo || !CHECKOUT_URL) && (
+          <MockCardFields
+            card={card}
+            errors={cardErrors}
+            disabled={paidBusy}
+            copy={c.checkout}
+            onChange={(next) => {
+              setCard(next);
+              setCardErrors([]);
+            }}
+          />
         )}
 
         {paidFeedback.kind === "recovering" && <p className="m-step-desc" role="status">{c.paidDemo.recovering}</p>}

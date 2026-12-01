@@ -1,9 +1,11 @@
 # Prueba de bienvenida por correo de Agentic Wellness AI
 
-La landing pública y el checkout por defecto conservan su comportamiento. El
-checkout conectado solo se habilita en el build de staging con
-`VITE_PAID_ACTIVATION_DEMO=true` y sin pasarela configurada. Solicita únicamente
-el correo y no realiza cargos ni recoge datos de tarjeta.
+El checkout público simula el pago en el navegador y **no envía correos**.
+Para comprobar el correo, usa un build de staging con
+`VITE_PAID_ACTIVATION_DEMO=true` y sin pasarela configurada. En la simulación
+usa solo datos de prueba: tarjeta `4242 4242 4242 4242`, vencimiento
+`12/34` y código `123`. El navegador valida la tarjeta sin enviarla ni
+guardarla. El checkout conectado solicita el correo de bienvenida sin cobrar.
 
 ## Configurar el entorno
 
@@ -23,8 +25,8 @@ En **Auth de staging**, configura lo siguiente:
 - `PaidActivationDemo__AllowedEmails__0` con la dirección exacta del
   destinatario de la prueba. Agrega índices para otros destinatarios
   aprobados. No se crea un registro de compra para correos no autorizados.
-- `Email__Provider=Smtp`, `Email__SmtpHost`, `Email__SmtpPort` y
-  `Email__SmtpUseSsl=true`. Configura `Email__From` con el remitente
+- `Email__Provider=Smtp`, `Email__SmtpHost`, `Email__SmtpPort` (STARTTLS,
+  normalmente 587) y `Email__SmtpUseSsl=true`. Configura `Email__From` con el remitente
   verificado, y las credenciales SMTP en el gestor de secretos del backend.
   La web nunca recibe las credenciales SMTP.
 - `Email__FromName=Agentic Wellness AI` y
@@ -40,7 +42,8 @@ pago simulado en producción.
 ## Comprobar la entrega
 
 1. En staging, abre **Membresía**, selecciona un plan y elige **Continuar a la
-   demostración**. Confirma un pago simulado con el correo autorizado.
+   demostración**. Confirma un pago simulado con la tarjeta de prueba y el
+   correo autorizado.
 2. **Revisa tu correo** confirma que Auth aceptó la compra y solicitó el
    envío. La prueba de entrega efectiva es encontrar el mensaje en el
    buzón destinatario, con el asunto **Te damos la bienvenida a Agentic Wellness
