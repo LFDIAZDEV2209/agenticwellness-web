@@ -52,6 +52,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Metadata canónica/social, JSON-LD, sitemap y robots de la marca vigente.
+      - name: Validar SEO
+        run: npm run check:seo
+
       - name: Validar artefacto
         run: |
           test -f dist/index.html

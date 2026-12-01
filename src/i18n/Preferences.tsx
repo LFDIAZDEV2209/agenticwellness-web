@@ -25,29 +25,22 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     readPreference("copp-theme", ["light", "dark"], "light"),
   );
   const t = translations[language];
+  // Los metadatos (título, descripción, canonical) los gestiona cada página con
+  // `usePageMeta`; aquí solo el idioma del documento, para no pisarlos.
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = t.metaTitle;
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute("content", t.metaDescription);
-    document
-      .querySelector('meta[property="og:title"]')
-      ?.setAttribute("content", t.metaTitle);
-    document
-      .querySelector('meta[property="og:description"]')
-      ?.setAttribute("content", t.metaDescription);
     try {
       localStorage.setItem("copp-language", language);
     } catch {
       /* Preferences remain in memory. */
     }
-  }, [language, t]);
+  }, [language]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // Coincide con el fondo `--bg` de cada tema para la barra del navegador móvil.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#101f3c" : "#f5f8f8");
+      ?.setAttribute("content", theme === "dark" ? "#090c22" : "#f3f4fb");
     try {
       localStorage.setItem("copp-theme", theme);
     } catch {

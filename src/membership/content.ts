@@ -11,6 +11,8 @@ export interface ModuleContent {
 export const membershipContent = {
   es: {
     metaTitle: "Membresía Agentic Wellness AI | Programa de bienestar",
+    metaDescription:
+      "Membresía Agentic Wellness AI: un solo plan con acompañamiento de IA 24/7, nutrición inteligente, control de medicamentos, SOS y comunidad. Paga mes a mes o ahorra 50 % con el plan anual.",
     home: "Ir al inicio",
     backSite: "Volver a la web",
     close: "Cerrar",
@@ -116,7 +118,7 @@ export const membershipContent = {
       dueMonthly: "el mes en curso",
       savingsRow: "Tu ahorro",
       continue: "Continuar al pago seguro",
-      secure: "Conexión segura. Este paso nunca pide datos de tarjeta.",
+      secure: "Conexión segura. Aún no te pedimos datos de tarjeta.",
       demo: "Modo demostración: integramos la pasarela de pago próximamente; hoy no se procesan cargos reales.",
     },
     checkout: {
@@ -185,6 +187,8 @@ export const membershipContent = {
   },
   en: {
     metaTitle: "Agentic Wellness AI Membership | Wellbeing program",
+    metaDescription:
+      "Agentic Wellness AI membership: one plan with 24/7 AI guidance, smart nutrition, medication tracking, SOS and community. Pay monthly or save 50 % with the annual plan.",
     home: "Go to home",
     backSite: "Back to site",
     close: "Close",
@@ -290,7 +294,7 @@ export const membershipContent = {
       dueMonthly: "the current month",
       savingsRow: "Your savings",
       continue: "Continue to secure payment",
-      secure: "Secure connection. This step never asks for card details.",
+      secure: "Secure connection. We don't ask for card details yet.",
       demo: "Demo mode: the payment gateway will be integrated soon; no real charges are processed today.",
     },
     checkout: {

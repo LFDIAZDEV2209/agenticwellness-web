@@ -1,0 +1,102 @@
+/* =====================================================================
+   Identidad de acción Agentic Wellness (compartida por landing y membresía)
+   El primario replica el CTA pill de la app (--wm-cta: violeta → índigo);
+   teal queda como color semántico de "vital/progreso" en cada página.
+   Contraste del texto blanco: #7a55bd 5,44:1 · #4f63c4 5,36:1 (AA).
+   ===================================================================== */
+
+:root {
+  --aw-primary: linear-gradient(105deg, #7a55bd 0%, #4f63c4 100%);
+  --aw-primary-shadow: 0 10px 26px -12px rgb(79 99 196 / 0.6);
+  --aw-primary-shadow-hover: 0 16px 34px -14px rgb(79 99 196 / 0.7);
+  --aw-primary-shadow-press: 0 4px 12px -6px rgb(79 99 196 / 0.55);
+  /* Borde luminoso de 1 px: brillo superior + filo interior tenue. */
+  --aw-primary-edge: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  /* Anillo de foco de marca: ≥ 3:1 frente a fondos y tarjetas claras. */
+  --aw-focus: #4b3a9e;
+  --aw-disabled-bg: #e3e4f0;
+  --aw-disabled-ink: #5d6286;
+  --aw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-theme="dark"] {
+  --aw-primary-shadow: 0 10px 28px -12px rgb(122 85 189 / 0.55);
+  --aw-primary-shadow-hover: 0 16px 36px -14px rgb(122 85 189 / 0.65);
+  --aw-primary-shadow-press: 0 4px 12px -6px rgb(122 85 189 / 0.5);
+  --aw-focus: #b3a8ff;
+  --aw-disabled-bg: rgb(255 255 255 / 0.1);
+  --aw-disabled-ink: #a4a9d0;
+}
+
+/* CTA de compra -------------------------------------------------------- */
+.aw-action {
+  position: relative;
+  border: 0;
+  border-radius: 999px;
+  background: var(--aw-primary);
+  color: #fff;
+  box-shadow: var(--aw-primary-shadow), var(--aw-primary-edge);
+  cursor: pointer;
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.3s var(--aw-ease-out),
+    background-color 0.3s var(--aw-ease-out);
+}
+.aw-action svg {
+  flex-shrink: 0;
+}
+.aw-action:focus-visible {
+  outline: 2px solid var(--aw-focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .aw-action:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    transform: translateY(-1px);
+    box-shadow: var(--aw-primary-shadow-hover), var(--aw-primary-edge);
+  }
+}
+/* Respuesta en pointer-down, sin esperar al click. */
+.aw-action:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  transform: scale(0.98);
+  box-shadow: var(--aw-primary-shadow-press), var(--aw-primary-edge);
+}
+.aw-action:disabled,
+.aw-action[aria-disabled="true"] {
+  background: var(--aw-disabled-bg);
+  color: var(--aw-disabled-ink);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.aw-action[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Indicador de carga: sustituye al icono inicial sin mover el texto. */
+.aw-action-spinner {
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-top-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aw-action-spinner {
+    animation: aw-action-spin 0.8s linear infinite;
+  }
+}
+/* Movimiento reducido: estados instantáneos en landing y membresía. */
+@media (prefers-reduced-motion: reduce) {
+  .aw *,
+  .aw *::before,
+  .aw *::after,
+  .m-page *,
+  .m-page *::before,
+  .m-page *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+@keyframes aw-action-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

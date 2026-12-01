@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { FormEvent, ReactNode } from "react";
 import { usePreferences } from "../i18n/usePreferences";
 import { ROUTES, navigate } from "../router";
+import { usePageMeta } from "../seo/usePageMeta";
 import { whatsappUrl } from "../config/contact";
 import { Icon } from "../components/Icon";
 import { BrandMark } from "../components/BrandMark";
@@ -118,9 +120,9 @@ function SectionHead({
         {index}
       </span>
       <div>
-        <h3 id={id} tabIndex={id ? -1 : undefined}>
+        <h2 id={id} tabIndex={id ? -1 : undefined}>
           {title}
-        </h3>
+        </h2>
         {hint && <p>{hint}</p>}
       </div>
     </div>
@@ -144,13 +146,17 @@ export function MembershipPage() {
 
   const timers = useRef<number[]>([]);
   const firstRun = useRef(true);
+  // Estado de carga del botón "Pagar": evita la doble activación y se anuncia con aria-busy.
+  const [paying, setPaying] = useState(false);
+  const payingRef = useRef(false);
+  // Barra fija móvil: visible solo mientras el CTA del resumen está fuera de pantalla.
+  const summaryCtaRef = useRef<HTMLButtonElement>(null);
+  const [barVisible, setBarVisible] = useState(false);
 
   const totals = totalsOf({ plan });
   const dueToday = useCountUp(totals.dueToday);
 
-  useEffect(() => {
-    document.title = c.metaTitle;
-  }, [c.metaTitle]);
+  usePageMeta({ title: c.metaTitle, description: c.metaDescription, path: ROUTES.membership });
 
   // Al cambiar de paso se vuelve al inicio y se anuncia el título del paso.
   useEffect(() => {
@@ -164,6 +170,25 @@ export function MembershipPage() {
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
     document.getElementById("m-step-heading")?.focus({ preventScroll: true });
+  }, [step]);
+
+  useEffect(() => {
+    const target = summaryCtaRef.current;
+    if (step !== "plan" || !target) {
+      setBarVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setBarVisible(!entry.isIntersecting));
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [step]);
+
+  // Al volver al formulario el botón de pago queda listo de nuevo.
+  useEffect(() => {
+    if (step === "checkout") {
+      payingRef.current = false;
+      setPaying(false);
+    }
   }, [step]);
 
   // Limpieza de los temporizadores de procesamiento al desmontar.
@@ -258,7 +283,10 @@ export function MembershipPage() {
 
   const onPay = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (payingRef.current) return;
     if (CHECKOUT_URL) {
+      payingRef.current = true;
+      setPaying(true);
       // Pasarela real: mismo contrato client_reference_id que el mock original.
       const url = `${CHECKOUT_URL}${CHECKOUT_URL.includes("?") ? "&" : "?"}client_reference_id=${encodeURIComponent(selectionReference({ plan }))}`;
       window.location.assign(url);
@@ -273,7 +301,11 @@ export function MembershipPage() {
       }, 30);
       return;
     }
-    startProcessing();
+    // Se pinta el estado de carga y en el siguiente fotograma arranca el mismo
+    // procesamiento de siempre (mismas etapas y tiempos).
+    payingRef.current = true;
+    flushSync(() => setPaying(true));
+    requestAnimationFrame(startProcessing);
   };
 
   const whatsappMessage = c.whatsappMessage(
@@ -351,7 +383,13 @@ export function MembershipPage() {
         ))}
       </div>
       {step === "plan" ? (
-        <button className="button m-cta" type="button" onClick={goCheckout}>
+        <button
+          ref={summaryCtaRef}
+          className="button m-cta aw-action"
+          type="button"
+          onClick={goCheckout}
+        >
+          <Icon name="cart" size={18} />
           {c.summary.continue}
           <Icon name="arrow" size={18} />
         </button>
@@ -424,7 +462,7 @@ export function MembershipPage() {
               <span className="m-icon-tile">
                 <Icon name={m.icon} size={20} />
               </span>
-              <h4>{m.name}</h4>
+              <h3>{m.name}</h3>
               <p>{m.description}</p>
             </article>
           ))}
@@ -457,6 +495,8 @@ export function MembershipPage() {
               id="m-name"
               name="name"
               autoComplete="name"
+              aria-invalid={(showErrors && !nameOk) || undefined}
+              aria-describedby="m-name-error"
               enterKeyHint="next"
               value={form.name}
               onChange={(e) => {
@@ -464,7 +504,7 @@ export function MembershipPage() {
                 setShowErrors(false);
               }}
             />
-            <span className="m-error" role="alert">
+            <span className="m-error" id="m-name-error" role="alert">
               {showErrors && !nameOk ? c.checkout.errorForm : ""}
             </span>
           </div>
@@ -475,6 +515,8 @@ export function MembershipPage() {
               name="email"
               type="email"
               autoComplete="email"
+              aria-invalid={(showErrors && !emailOk) || undefined}
+              aria-describedby="m-email-error"
               enterKeyHint="next"
               value={form.email}
               onChange={(e) => {
@@ -482,7 +524,7 @@ export function MembershipPage() {
                 setShowErrors(false);
               }}
             />
-            <span className="m-error" role="alert">
+            <span className="m-error" id="m-email-error" role="alert">
               {showErrors && !emailOk ? c.checkout.errorForm : ""}
             </span>
           </div>
@@ -500,12 +542,13 @@ export function MembershipPage() {
             </span>
             <input
               id="m-card"
-              name="cc-number"
+              name="demo-card-number"
               type="text"
               inputMode="numeric"
-              autoComplete="cc-number"
+              autoComplete="off"
               maxLength={19}
-              aria-describedby="m-card-hint"
+              aria-invalid={(showErrors && !cardOk) || undefined}
+              aria-describedby="m-card-hint m-card-error"
               placeholder="1234 5678 9012 3456"
               enterKeyHint="next"
               value={form.card}
@@ -514,7 +557,7 @@ export function MembershipPage() {
                 setShowErrors(false);
               }}
             />
-            <span className="m-error" role="alert">
+            <span className="m-error" id="m-card-error" role="alert">
               {showErrors && !cardOk ? c.checkout.errorCard : ""}
             </span>
           </div>
@@ -522,9 +565,9 @@ export function MembershipPage() {
             <label htmlFor="m-ccname">{c.checkout.cardName}</label>
             <input
               id="m-ccname"
-              name="cc-name"
+              name="demo-card-name"
               type="text"
-              autoComplete="cc-name"
+              autoComplete="off"
               maxLength={50}
               enterKeyHint="next"
               value={form.name}
@@ -539,12 +582,13 @@ export function MembershipPage() {
               </span>
               <input
                 id="m-exp"
-                name="cc-exp"
+                name="demo-card-expiry"
                 type="text"
                 inputMode="numeric"
-                autoComplete="cc-exp"
+                autoComplete="off"
                 maxLength={5}
-                aria-describedby="m-exp-hint"
+                aria-invalid={(showErrors && !expOk) || undefined}
+                aria-describedby="m-exp-hint m-exp-error"
                 placeholder="MM/AA"
                 enterKeyHint="next"
                 value={form.exp}
@@ -553,7 +597,7 @@ export function MembershipPage() {
                   setShowErrors(false);
                 }}
               />
-              <span className="m-error" role="alert">
+              <span className="m-error" id="m-exp-error" role="alert">
                 {showErrors && !expOk ? c.checkout.errorForm : ""}
               </span>
             </div>
@@ -564,12 +608,13 @@ export function MembershipPage() {
               </span>
               <input
                 id="m-csc"
-                name="cc-csc"
+                name="demo-card-csc"
                 type="text"
                 inputMode="numeric"
-                autoComplete="cc-csc"
+                autoComplete="off"
                 maxLength={4}
-                aria-describedby="m-csc-hint"
+                aria-invalid={(showErrors && !cscOk) || undefined}
+                aria-describedby="m-csc-hint m-csc-error"
                 enterKeyHint="done"
                 value={form.csc}
                 onChange={(e) => {
@@ -577,15 +622,23 @@ export function MembershipPage() {
                   setShowErrors(false);
                 }}
               />
-              <span className="m-error" role="alert">
+              <span className="m-error" id="m-csc-error" role="alert">
                 {showErrors && !cscOk ? c.checkout.errorForm : ""}
               </span>
             </div>
           </div>
         </fieldset>
 
-        <button className="button m-cta" type="submit">
-          <Icon name="lock" size={16} />
+        <button
+          className="button m-cta aw-action"
+          type="submit"
+          aria-busy={paying || undefined}
+        >
+          {paying ? (
+            <span className="aw-action-spinner" aria-hidden="true" />
+          ) : (
+            <Icon name="lock" size={16} />
+          )}
           {c.checkout.pay} {usd(totals.dueToday)}
         </button>
         <p className="m-secure">
@@ -724,7 +777,7 @@ export function MembershipPage() {
               e.preventDefault();
               navigate(ROUTES.home);
             }}
-            aria-label={c.home}
+            aria-label={`Agentic Wellness AI, ${c.home.toLowerCase()}`}
           >
             <span className="brand-symbol">
               <BrandMark />
@@ -747,7 +800,7 @@ export function MembershipPage() {
               className="language-control"
               onClick={toggleLanguage}
               type="button"
-              aria-label={c.language}
+              aria-label={`${language.toUpperCase()}, ${c.language}`}
             >
               <Icon name="globe" size={17} />
               <span>{language.toUpperCase()}</span>
@@ -791,6 +844,19 @@ export function MembershipPage() {
           {body}
           {step !== "processing" && summaryCard}
         </div>
+
+        {step === "plan" && (
+          <div className="m-mobile-bar" data-visible={barVisible || undefined}>
+            <p className="m-mobile-bar-total">
+              <strong>{usd(totals.dueToday)}</strong>
+              <small>{plan === "annual" ? c.summary.dueAnnual : c.summary.dueMonthly}</small>
+            </p>
+            <button className="button m-cta aw-action" type="button" onClick={goCheckout}>
+              <Icon name="cart" size={18} />
+              {c.summary.continue}
+            </button>
+          </div>
+        )}
 
         <section className="m-legal">
           <h3>{c.legalTitle}</h3>
