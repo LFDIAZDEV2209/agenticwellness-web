@@ -147,6 +147,18 @@ export const membershipContent = {
       recap: { title: "Recibo de tu membresía" },
       secureNote: "Cifrado en tránsito. Demostración: los datos no se envían.",
     },
+    liveWelcome: {
+      continue: "Continuar a la demostración",
+      checkoutTitle: "Pago de demostración",
+      description: "Confirma un pago simulado con tu correo habilitado para esta prueba. No se realizará ningún cobro.",
+      confirm: "Confirmar pago simulado",
+      secureNote: "Usa datos de prueba. No se envían el nombre ni los datos de la tarjeta.",
+      receiptTitle: "Revisa tu correo",
+      receiptHint: "Solicitamos el correo de bienvenida. Cuando llegue, abre el enlace en tu teléfono para continuar en la app.",
+      recipientNotEnabled: "Este correo no está habilitado para esta prueba.",
+      rate: "Espera un momento e intenta de nuevo.",
+      paymentError: "No pudimos confirmar el pago simulado. Intenta de nuevo.",
+    },
     processing: {
       title: "Activando tu membresía",
       steps: [
@@ -321,6 +333,18 @@ export const membershipContent = {
       whatsapp: "Rather talk to a person? Continue on WhatsApp",
       recap: { title: "Membership receipt" },
       secureNote: "Encrypted in transit. Demonstration: data is not sent.",
+    },
+    liveWelcome: {
+      continue: "Continue to the demo",
+      checkoutTitle: "Demo payment",
+      description: "Confirm a simulated payment with the email address approved for this test. You won’t be charged.",
+      confirm: "Confirm simulated payment",
+      secureNote: "Use test details. The name and card data are not sent.",
+      receiptTitle: "Check your email",
+      receiptHint: "We requested your welcome email. When it arrives, open the link on your phone to continue in the app.",
+      recipientNotEnabled: "This email address isn’t enabled for this test.",
+      rate: "Wait a moment and try again.",
+      paymentError: "We couldn’t confirm the simulated payment. Try again.",
     },
     processing: {
       title: "Activating your membership",
