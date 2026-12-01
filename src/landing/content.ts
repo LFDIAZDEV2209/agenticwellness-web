@@ -26,11 +26,9 @@ const es = {
   menu: { open: "Abrir menú", close: "Cerrar menú" },
   hero: {
     eyebrow: "Tu agente de bienestar con IA",
-    title: ["Bienestar con IA,", "a tu ritmo."],
+    title: ["Bienestar", "con IA,", "a tu ritmo."],
     lead: "Nutrición, ejercicio y adherencia en un plan que la IA ajusta contigo cada día, desde tu móvil y tu reloj.",
     imageAlt: "Mujer corriendo junto a una pared naranja con un reloj inteligente en la muñeca",
-    phoneAlt:
-      "Pantalla de inicio de la app: saludo del agente, plan de bienestar con objetivo bajar de peso y accesos rápidos",
     pulse: { label: "Ritmo cardiaco", value: "142", unit: "lpm", zone: "Zona 2" },
     bubble: "Vas muy bien. Mantén este ritmo 4 minutos más.",
   },
@@ -42,6 +40,7 @@ const es = {
     reply:
       "Entendido. Cambié tu entrenamiento por una caminata suave de 20 minutos y te propongo un desayuno alto en proteína. ¿Lo agrego a tu plan?",
     chips: ["Sí, agrégalo", "Ver el desayuno", "Recordármelo a las 7:00"],
+    suggestions: "Sugerencias",
     input: "Pregúntame o cuéntame cómo te sientes...",
     replay: "Repetir conversación",
   },
@@ -186,11 +185,9 @@ const en: LandingContent = {
   menu: { open: "Open menu", close: "Close menu" },
   hero: {
     eyebrow: "Your AI wellness agent",
-    title: ["AI wellness,", "at your pace."],
+    title: ["AI wellness,", "at your", "pace."],
     lead: "Nutrition, exercise and adherence in one plan the AI adjusts with you every day, from your phone and your watch.",
     imageAlt: "Woman running past an orange wall wearing a smartwatch",
-    phoneAlt:
-      "App home screen: the agent greeting, a wellness plan with a weight loss goal and quick actions",
     pulse: { label: "Heart rate", value: "142", unit: "bpm", zone: "Zone 2" },
     bubble: "Great job. Keep this pace for 4 more minutes.",
   },
@@ -202,6 +199,7 @@ const en: LandingContent = {
     reply:
       "Got it. I swapped your workout for an easy 20 minute walk and suggest a high protein breakfast. Should I add it to your plan?",
     chips: ["Yes, add it", "Show the breakfast", "Remind me at 7:00"],
+    suggestions: "Suggestions",
     input: "Ask me or tell me how you feel...",
     replay: "Replay conversation",
   },

@@ -1,47 +1,42 @@
 /* =====================================================================
    Membresía Agentic Wellness AI (/membresia)
    Reutiliza el sistema base de styles/index.css y styles/programs.css, pero
-   en .m-page remapea sus tokens a la paleta de la landing: superficies
-   lavanda, acción primaria violeta → índigo (styles/brand.css) para CTA,
+   en .m-page remapea sus tokens a las superficies de la landing.
+   Acción primaria violeta → índigo (styles/brand.css) para CTA,
    selección y progreso, y teal solo como color semántico de ahorro/incluido.
    ===================================================================== */
 
 .m-page {
-  --page: #f3f4fb;
-  --surface: #fff;
-  --surface-soft: #e9ebfb;
-  --ink: #12153a;
-  --muted: #5d6286;
-  --subtle: #5d6286;
-  --line: #e0e2f1;
-  --nav-bg: rgb(243 244 251 / 0.86);
+  --page: var(--aw-paper);
+  --surface: var(--aw-surface);
+  --surface-soft: var(--aw-paper-2);
+  --ink: var(--aw-ink);
+  --muted: var(--aw-ink-muted);
+  --subtle: var(--aw-ink-muted);
+  --line: var(--aw-line);
+  --nav-bg: var(--aw-nav-bg);
   --primary: #3a46d1;
   --primary-hover: #2f3ab8;
   --brand-gradient: var(--aw-primary);
   --focus: var(--aw-focus);
   --card-shadow: 0 18px 48px -26px rgb(18 21 58 / 0.22);
   --m-edge: rgb(18 21 58 / 0.06);
-  --m-bar-bg: rgb(255 255 255 / 0.94);
   min-block-size: 100dvh;
-  background:
-    radial-gradient(1200px 520px at 85% -10%, rgb(139 124 246 / 0.14), transparent 70%),
-    radial-gradient(900px 480px at -10% 0%, rgb(13 122 115 / 0.07), transparent 70%),
-    var(--page);
+  background: var(--page);
 }
 :root[data-theme="dark"] .m-page {
-  --page: #090c22;
-  --surface: #151a40;
-  --surface-soft: #11163a;
-  --ink: #eef0ff;
-  --muted: #a4a9d0;
-  --subtle: #a4a9d0;
-  --line: rgb(255 255 255 / 0.1);
-  --nav-bg: rgb(9 12 34 / 0.82);
   --primary: #9aa4ff;
   --primary-hover: #c3c8ff;
   --card-shadow: 0 24px 60px -32px rgb(0 0 0 / 0.65);
   --m-edge: rgb(255 255 255 / 0.08);
-  --m-bar-bg: rgb(17 22 58 / 0.94);
+}
+
+.m-page :is(h1, h2, .m-plan-price, .m-module-price, .m-device-price, .m-total strong, .m-mobile-bar-total strong) {
+  font-family: var(--aw-display);
+  font-variant-numeric: tabular-nums;
+}
+.m-plan-price small {
+  font-family: "Manrope", sans-serif;
 }
 
 /* Enlace de accesibilidad (mismo patrón global) ---------------------- */
@@ -763,9 +758,7 @@
     align-items: center;
     gap: 14px;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--m-bar-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: var(--surface);
     border-top: 1px solid var(--line);
     box-shadow: 0 -14px 30px -22px rgb(18 21 58 / 0.4);
     transform: translateY(110%);
