@@ -1113,6 +1113,7 @@
 .m-ref {
   display: inline-flex;
   align-items: baseline;
+  max-inline-size: 100%;
   gap: 12px;
   margin-top: 22px;
   border: 1px dashed var(--line);
@@ -1131,6 +1132,7 @@
   font-weight: 800;
   letter-spacing: 1.5px;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .m-done h3 {
   margin-top: 26px;

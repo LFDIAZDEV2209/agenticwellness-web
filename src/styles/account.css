@@ -100,6 +100,13 @@
   gap: 16px;
   margin-top: 20px;
 }
+.account-store-soon {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
 .account-link {
   background: none;
   border: 0;

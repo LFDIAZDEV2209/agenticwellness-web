@@ -10,6 +10,8 @@ import { BrandMark } from "../components/BrandMark";
 import { CHECKOUT_URL, PLANS, selectionReference, totalsOf, usd } from "./data";
 import type { PlanId } from "./data";
 import { membershipContent } from "./content";
+import { requestLivePaidWelcome } from "./livePaidWelcome";
+import type { LiveCheckoutAttempt, LiveCheckoutResult } from "./livePaidWelcome";
 import "../styles/membership.css";
 
 /* ------------------------------------------------------------------ */
@@ -133,9 +135,10 @@ function SectionHead({
 /* Página                                                              */
 /* ------------------------------------------------------------------ */
 
-export function MembershipPage() {
+export function MembershipPage({ checkoutTest }: { checkoutTest?: string }) {
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = membershipContent[language];
+  const liveTest = !CHECKOUT_URL ? checkoutTest : undefined;
 
   const [plan, setPlan] = useState<PlanId>("annual");
   const [step, setStep] = useState<Step>("plan");
@@ -143,6 +146,9 @@ export function MembershipPage() {
   const [orderRef, setOrderRef] = useState("");
   const [form, setForm] = useState<CardForm>(EMPTY_FORM);
   const [showErrors, setShowErrors] = useState(false);
+  const [welcomeError, setWelcomeError] = useState<Exclude<LiveCheckoutResult, "accepted">>();
+  const liveAttempt = useRef<LiveCheckoutAttempt | null>(null);
+  const liveRequest = useRef<AbortController | null>(null);
 
   const timers = useRef<number[]>([]);
   const firstRun = useRef(true);
@@ -191,10 +197,12 @@ export function MembershipPage() {
     }
   }, [step]);
 
-  // Limpieza de los temporizadores de procesamiento al desmontar.
+  // Limpieza del procesamiento local y la solicitud al desmontar.
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);
+      liveRequest.current?.abort();
+      liveRequest.current = null;
     },
     [],
   );
@@ -246,6 +254,7 @@ export function MembershipPage() {
 
   const goCheckout = () => setStep("checkout");
   const goBack = () => {
+    if (liveTest && payingRef.current) return;
     timers.current.forEach(clearTimeout);
     setStage(0);
     setStep("plan");
@@ -281,6 +290,47 @@ export function MembershipPage() {
   const cscOk = /^\d{3,4}$/.test(form.csc);
   const formOk = nameOk && emailOk && cardOk && expOk && cscOk;
 
+  const confirmLiveTest = async (proof: string) => {
+    if (typeof crypto.randomUUID !== "function") {
+      setWelcomeError("paymentError");
+      return;
+    }
+    payingRef.current = true;
+    setPaying(true);
+    setWelcomeError(undefined);
+    const email = form.email.trim();
+    const previous = liveAttempt.current;
+    // Repetir exactamente el mismo intento si se perdió la respuesta.
+    const attempt: LiveCheckoutAttempt = previous?.email === email && previous.plan === plan
+      ? previous
+      : {
+          paymentId: crypto.randomUUID(),
+          plan,
+          email,
+          language,
+          trial: false,
+          checkoutKey: crypto.randomUUID(),
+        };
+    liveAttempt.current = attempt;
+    const controller = new AbortController();
+    liveRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
+    const result = await requestLivePaidWelcome(attempt, proof, controller.signal);
+    window.clearTimeout(timeout);
+    if (liveRequest.current !== controller) return;
+    liveRequest.current = null;
+    payingRef.current = false;
+    setPaying(false);
+    if (result !== "accepted") {
+      setWelcomeError(result);
+      return;
+    }
+    liveAttempt.current = null;
+    setOrderRef(attempt.paymentId);
+    setForm(EMPTY_FORM);
+    setStep("done");
+  };
+
   const onPay = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (payingRef.current) return;
@@ -299,6 +349,10 @@ export function MembershipPage() {
           .querySelector<HTMLDivElement>(".m-checkout .m-field.has-error input")
           ?.focus();
       }, 30);
+      return;
+    }
+    if (liveTest) {
+      void confirmLiveTest(liveTest);
       return;
     }
     // Se pinta el estado de carga y en el siguiente fotograma arranca el mismo
@@ -341,7 +395,7 @@ export function MembershipPage() {
                 <span className="m-step-dot">
                   {i < current ? <Icon name="check" size={13} /> : i + 1}
                 </span>
-                <span>{label}</span>
+                <span>{liveTest && i === 1 ? c.liveWelcome.checkoutTitle : label}</span>
               </span>
             )}
           </li>
@@ -390,7 +444,7 @@ export function MembershipPage() {
           onClick={goCheckout}
         >
           <Icon name="cart" size={18} />
-          {c.summary.continue}
+          {liveTest ? c.liveWelcome.continue : c.summary.continue}
           <Icon name="arrow" size={18} />
         </button>
       ) : null}
@@ -474,7 +528,7 @@ export function MembershipPage() {
   const checkoutStep = (
     <div className="m-step" key="checkout">
       <form className="m-card m-checkout" onSubmit={onPay} noValidate>
-        <button type="button" className="m-back" onClick={goBack}>
+        <button type="button" className="m-back" onClick={goBack} disabled={!!liveTest && paying}>
           {c.checkout.back}
           <Icon name="chevron" size={16} />
         </button>
@@ -483,11 +537,11 @@ export function MembershipPage() {
           {c.checkout.eyebrow}
         </p>
         <h2 id="m-step-heading" tabIndex={-1}>
-          {c.checkout.title}
+          {liveTest ? c.liveWelcome.checkoutTitle : c.checkout.title}
         </h2>
-        <p className="m-step-desc">{c.checkout.description}</p>
+        <p className="m-step-desc">{liveTest ? c.liveWelcome.description : c.checkout.description}</p>
 
-        <fieldset className="m-fieldset">
+        <fieldset className="m-fieldset" disabled={!!liveTest && paying}>
           <legend>{c.checkout.contactTitle}</legend>
           <div className={fieldClass(nameOk)}>
             <label htmlFor="m-name">{c.checkout.name}</label>
@@ -522,6 +576,7 @@ export function MembershipPage() {
               onChange={(e) => {
                 setForm({ ...form, email: e.target.value });
                 setShowErrors(false);
+                setWelcomeError(undefined);
               }}
             />
             <span className="m-error" id="m-email-error" role="alert">
@@ -530,7 +585,7 @@ export function MembershipPage() {
           </div>
         </fieldset>
 
-        <fieldset className="m-fieldset is-card">
+        <fieldset className="m-fieldset is-card" disabled={!!liveTest && paying}>
           <legend>
             <Icon name="card" size={17} />
             {c.checkout.cardTitle}
@@ -633,17 +688,19 @@ export function MembershipPage() {
           className="button m-cta aw-action"
           type="submit"
           aria-busy={paying || undefined}
+          disabled={!!liveTest && paying}
         >
           {paying ? (
             <span className="aw-action-spinner" aria-hidden="true" />
           ) : (
             <Icon name="lock" size={16} />
           )}
-          {c.checkout.pay} {usd(totals.dueToday)}
+          {liveTest ? c.liveWelcome.confirm : c.checkout.pay + " " + usd(totals.dueToday)}
         </button>
+        {welcomeError && <p className="m-error" role="alert">{c.liveWelcome[welcomeError]}</p>}
         <p className="m-secure">
           <Icon name="lock" size={14} />
-          {c.checkout.secureNote}
+          {liveTest ? c.liveWelcome.secureNote : c.checkout.secureNote}
         </p>
         <a
           className="m-whatsapp-link"
@@ -699,30 +756,34 @@ export function MembershipPage() {
         </span>
         <p className="m-step-eyebrow">{c.done.eyebrow}</p>
         <h2 id="m-step-heading" tabIndex={-1}>
-          {c.done.title}
+          {liveTest ? c.liveWelcome.receiptTitle : c.done.title}
         </h2>
-        <p className="m-step-desc">{c.done.description}</p>
+        <p className="m-step-desc">{liveTest ? c.liveWelcome.receiptHint : c.done.description}</p>
         <div className="m-ref">
           <span>{c.done.reference}</span>
           <strong>{orderRef}</strong>
         </div>
-        <h3>{c.done.nextTitle}</h3>
-        <ul className="m-next-list">
-          {c.done.next.map((line, i) => (
-            <li key={line}>
-              <span className="m-dot">
-                {i === 0 ? (
-                  <Icon name="check" size={12} />
-                ) : i === 1 ? (
-                  <Icon name="person" size={12} />
-                ) : (
-                  <Icon name="sparkles" size={12} />
-                )}
-              </span>
-              {line}
-            </li>
-          ))}
-        </ul>
+        {!liveTest && (
+          <>
+            <h3>{c.done.nextTitle}</h3>
+            <ul className="m-next-list">
+              {c.done.next.map((line, i) => (
+                <li key={line}>
+                  <span className="m-dot">
+                    {i === 0 ? (
+                      <Icon name="check" size={12} />
+                    ) : i === 1 ? (
+                      <Icon name="person" size={12} />
+                    ) : (
+                      <Icon name="sparkles" size={12} />
+                    )}
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <div className="m-done-actions">
           <button
             className="button"
@@ -732,9 +793,11 @@ export function MembershipPage() {
             {c.done.home}
             <Icon name="arrow" size={17} />
           </button>
-          <button className="m-ghost" type="button" onClick={goBack}>
-            {c.done.again}
-          </button>
+          {!liveTest && (
+            <button className="m-ghost" type="button" onClick={goBack}>
+              {c.done.again}
+            </button>
+          )}
           <a
             className="m-ghost"
             href={whatsappUrl(whatsappMessage)}
@@ -745,7 +808,7 @@ export function MembershipPage() {
             <Icon name="diagonal" size={15} />
           </a>
         </div>
-        <p className="m-demo-note">{c.done.disclaimer}</p>
+        <p className="m-demo-note">{liveTest ? c.processing.note : c.done.disclaimer}</p>
       </div>
     </div>
   );
@@ -853,7 +916,7 @@ export function MembershipPage() {
             </p>
             <button className="button m-cta aw-action" type="button" onClick={goCheckout}>
               <Icon name="cart" size={18} />
-              {c.summary.continue}
+              {liveTest ? c.liveWelcome.continue : c.summary.continue}
             </button>
           </div>
         )}
