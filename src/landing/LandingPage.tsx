@@ -32,6 +32,8 @@ import { usePageMeta } from "../seo/usePageMeta";
 import { whatsappUrl } from "../config/contact";
 import { BrandMark } from "../components/BrandMark";
 import { AgentPresence } from "../components/AgentPresence";
+import { ParallaxImage } from "../components/ParallaxImage";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import { BRAND, landingContent } from "./content";
 import appHome from "../assets/aw/app-home.webp";
 import appHome400 from "../assets/aw/app-home-400.webp";
@@ -41,16 +43,22 @@ import appProtocol from "../assets/aw/app-protocol.webp";
 import appProtocol400 from "../assets/aw/app-protocol-400.webp";
 import nutritionImg from "../assets/aw/nutrition-bowl.webp";
 import nutritionImg640 from "../assets/aw/nutrition-bowl-640.webp";
+import nutritionDepth from "../assets/aw/nutrition-bowl.depth.png";
 import workoutImg from "../assets/aw/workout-home.webp";
 import workoutImg640 from "../assets/aw/workout-home-640.webp";
+import workoutDepth from "../assets/aw/workout-home.depth.png";
 import sleepImg from "../assets/aw/sleep.webp";
 import sleepImg640 from "../assets/aw/sleep-640.webp";
+import sleepDepth from "../assets/aw/sleep.depth.png";
 import communityImg from "../assets/aw/community.webp";
 import communityImg640 from "../assets/aw/community-640.webp";
+import communityDepth from "../assets/aw/community.depth.png";
 import watchImg from "../assets/aw/watch-rings.webp";
 import watchImg640 from "../assets/aw/watch-rings-640.webp";
+import watchDepth from "../assets/aw/watch-rings.depth.png";
 import hydrationImg from "../assets/aw/hydration.webp";
 import hydrationImg640 from "../assets/aw/hydration-640.webp";
+import hydrationDepth from "../assets/aw/hydration.depth.png";
 import "../styles/landing.css";
 
 type Content = (typeof landingContent)["es"];
@@ -66,29 +74,18 @@ const HERO_SIZES =
   "(min-width: 1200px) 872px, (min-width: 1024px) 680px, (min-width: 768px) 854px, 150vw";
 const srcset = (small: string, smallW: number, large: string, largeW: number) =>
   `${small} ${smallW}w, ${large} ${largeW}w`;
-const TILE_LG_SIZES = "(min-width: 1200px) 592px, (min-width: 1024px) 45vw, 90vw";
-const TILE_SM_SIZES = "(min-width: 1200px) 288px, (min-width: 1024px) 22vw, (min-width: 768px) 45vw, 90vw";
+const TILE_LG_SIZES =
+  "(min-width: 1200px) 592px, (min-width: 1024px) 45vw, 90vw";
+const TILE_SM_SIZES =
+  "(min-width: 1200px) 288px, (min-width: 1024px) 22vw, (min-width: 768px) 45vw, 90vw";
 const WIDE_SIZES = "(min-width: 1200px) 628px, (min-width: 1024px) 48vw, 90vw";
 const PHONE_SIZES = "(min-width: 1024px) 280px, 245px";
-
-/** Detecta la preferencia de movimiento reducido y reacciona a sus cambios. */
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(query.matches);
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-  return reduced;
-}
 
 /** Navegación interna sin recarga para rutas de la SPA. */
 function spaLink(path: string) {
   return (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+      return;
     event.preventDefault();
     navigate(path);
   };
@@ -98,7 +95,11 @@ export function LandingPage() {
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = landingContent[language];
 
-  usePageMeta({ title: c.metaTitle, description: c.metaDescription, path: ROUTES.home });
+  usePageMeta({
+    title: c.metaTitle,
+    description: c.metaDescription,
+    path: ROUTES.home,
+  });
 
   return (
     <div className="aw">
@@ -145,7 +146,8 @@ function Header({
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    const onKey = (event: KeyboardEvent) =>
+      event.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
@@ -212,7 +214,11 @@ function Header({
             aria-label={open ? c.menu.close : c.menu.open}
             onClick={() => setOpen(!open)}
           >
-            {open ? <X size={20} weight="bold" aria-hidden /> : <List size={20} weight="bold" aria-hidden />}
+            {open ? (
+              <X size={20} weight="bold" aria-hidden />
+            ) : (
+              <List size={20} weight="bold" aria-hidden />
+            )}
           </button>
         </div>
       </nav>
@@ -228,7 +234,7 @@ function Hero({ c }: { c: Content }) {
   return (
     <section className="aw-hero" id="top" aria-labelledby="hero-title">
       <figure className="aw-hero-photo">
-        <img
+        <ParallaxImage
           src="/media/hero-runner-v1-960.webp"
           srcSet={HERO_SRCSET}
           sizes={HERO_SIZES}
@@ -237,18 +243,25 @@ function Hero({ c }: { c: Content }) {
           height={895}
           fetchPriority="high"
           decoding="async"
+          depthSrc="/media/hero-runner-v1.depth.png"
+          strength={0.035}
+          trigger="hover"
+          triggerTarget="document"
         />
       </figure>
       <div className="aw-hero-layout">
         <div className="aw-hero-copy">
           <h1 className="aw-hero-title" id="hero-title">
-            <span>{c.hero.title[0]}</span>{" "}
-            <span>{c.hero.title[1]}</span>{" "}
+            <span>{c.hero.title[0]}</span> <span>{c.hero.title[1]}</span>{" "}
             <span>{c.hero.title[2]}</span>
           </h1>
           <p className="aw-hero-lead">{c.hero.lead}</p>
           <div className="aw-hero-ctas">
-            <a className="aw-btn aw-btn-primary aw-action" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
+            <a
+              className="aw-btn aw-btn-primary aw-action"
+              href={ROUTES.membership}
+              onClick={spaLink(ROUTES.membership)}
+            >
               <ShoppingCartSimple size={18} weight="bold" aria-hidden />
               {c.join}
               <ArrowRight size={18} weight="bold" aria-hidden />
@@ -266,7 +279,9 @@ function Hero({ c }: { c: Content }) {
             <p className="aw-hero-pulse">
               <Heartbeat size={16} weight="fill" aria-hidden />
               <span>{c.hero.pulse.label}</span>
-              <strong>{c.hero.pulse.value} {c.hero.pulse.unit}</strong>
+              <strong>
+                {c.hero.pulse.value} {c.hero.pulse.unit}
+              </strong>
               <span>· {c.hero.pulse.zone}</span>
             </p>
           </div>
@@ -318,7 +333,9 @@ function AgentSection({ c }: { c: Content }) {
   const [stage, setStage] = useState(0);
   const [run, setRun] = useState(0);
   const visibleStage = reduced ? 4 : stage;
-  const state = (["idle", "listening", "thinking", "speaking", "idle"] as const)[visibleStage];
+  const state = (
+    ["idle", "listening", "thinking", "speaking", "idle"] as const
+  )[visibleStage];
 
   // Arranca la secuencia la primera vez que la tarjeta entra en pantalla.
   useEffect(() => {
@@ -351,7 +368,11 @@ function AgentSection({ c }: { c: Content }) {
   }, [run, reduced]);
 
   return (
-    <section className="aw-section aw-agent" id="agente" aria-labelledby="agent-title">
+    <section
+      className="aw-section aw-agent"
+      id="agente"
+      aria-labelledby="agent-title"
+    >
       <div className="aw-agent-head">
         <h2 id="agent-title" className="aw-h2">
           {c.agent.title}
@@ -362,21 +383,37 @@ function AgentSection({ c }: { c: Content }) {
 
       <div className="aw-chat" ref={ref}>
         <div className="aw-chat-log" aria-live="polite">
-          <p className="aw-msg aw-msg-user" data-pending={visibleStage < 1 || undefined}>{c.agent.user}</p>
+          <p
+            className="aw-msg aw-msg-user"
+            data-pending={visibleStage < 1 || undefined}
+          >
+            {c.agent.user}
+          </p>
           <div className="aw-chat-response">
-            <div className="aw-msg-row" data-pending={visibleStage < 3 || undefined}>
+            <div
+              className="aw-msg-row"
+              data-pending={visibleStage < 3 || undefined}
+            >
               <AgentPresence size={40} state={state} />
               <p className="aw-msg aw-msg-agent">{c.agent.reply}</p>
             </div>
             {visibleStage === 2 && (
-              <p className="aw-msg aw-msg-agent aw-typing" role="status" aria-label={c.agent.typing}>
+              <p
+                className="aw-msg aw-msg-agent aw-typing"
+                role="status"
+                aria-label={c.agent.typing}
+              >
                 <span />
                 <span />
                 <span />
               </p>
             )}
           </div>
-          <ul className="aw-chips" aria-label={c.agent.suggestions} data-pending={visibleStage < 4 || undefined}>
+          <ul
+            className="aw-chips"
+            aria-label={c.agent.suggestions}
+            data-pending={visibleStage < 4 || undefined}
+          >
             {c.agent.chips.map((chip, i) => (
               <li key={chip} style={{ "--i": i } as CSSProperties}>
                 {chip}
@@ -450,7 +487,11 @@ function Platform({ c }: { c: Content }) {
   const total = 12;
   const circumference = 2 * Math.PI * 52;
   return (
-    <section className="aw-section aw-platform" id="plataforma" aria-labelledby="platform-title">
+    <section
+      className="aw-section aw-platform"
+      id="plataforma"
+      aria-labelledby="platform-title"
+    >
       <div className="aw-section-head">
         <h2 id="platform-title" className="aw-h2">
           {c.platform.title}
@@ -459,12 +500,40 @@ function Platform({ c }: { c: Content }) {
       </div>
 
       <div className="aw-bento">
-        <Tile area="nutrition" icon={<BowlFood size={20} weight="duotone" />} title={it.nutrition.title} text={it.nutrition.text} tone="photo">
-          <img className="aw-tile-img" src={nutritionImg} srcSet={srcset(nutritionImg640, 640, nutritionImg, 1000)} sizes={TILE_LG_SIZES} alt={it.nutrition.alt} width={1000} height={1000} loading="lazy" decoding="async" />
+        <Tile
+          area="nutrition"
+          icon={<BowlFood size={20} weight="duotone" />}
+          title={it.nutrition.title}
+          text={it.nutrition.text}
+          tone="photo"
+        >
+          <ParallaxImage
+            className="aw-tile-img"
+            src={nutritionImg}
+            srcSet={srcset(nutritionImg640, 640, nutritionImg, 1000)}
+            sizes={TILE_LG_SIZES}
+            alt={it.nutrition.alt}
+            width={1000}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+            depthSrc={nutritionDepth}
+            strength={0.03}
+          />
         </Tile>
 
-        <Tile area="adherence" icon={<Target size={20} weight="duotone" />} title={it.adherence.title} text={it.adherence.text} tone="detail">
-          <div className="aw-ring" role="img" aria-label={`${done} / ${total} ${it.adherence.ring}`}>
+        <Tile
+          area="adherence"
+          icon={<Target size={20} weight="duotone" />}
+          title={it.adherence.title}
+          text={it.adherence.text}
+          tone="detail"
+        >
+          <div
+            className="aw-ring"
+            role="img"
+            aria-label={`${done} / ${total} ${it.adherence.ring}`}
+          >
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <circle className="aw-ring-track" cx="60" cy="60" r="52" />
               <circle
@@ -472,10 +541,12 @@ function Platform({ c }: { c: Content }) {
                 cx="60"
                 cy="60"
                 r="52"
-                style={{
-                  strokeDasharray: circumference,
-                  "--ring-offset": circumference * (1 - done / total),
-                } as CSSProperties}
+                style={
+                  {
+                    strokeDasharray: circumference,
+                    "--ring-offset": circumference * (1 - done / total),
+                  } as CSSProperties
+                }
               />
             </svg>
             <span className="aw-ring-label">
@@ -486,15 +557,40 @@ function Platform({ c }: { c: Content }) {
             </span>
           </div>
           <p className="aw-streak">
-            <Lightning size={16} weight="fill" aria-hidden /> 12 {it.adherence.streak}
+            <Lightning size={16} weight="fill" aria-hidden /> 12{" "}
+            {it.adherence.streak}
           </p>
         </Tile>
 
-        <Tile area="exercise" icon={<Barbell size={20} weight="duotone" />} title={it.exercise.title} text={it.exercise.text} tone="photo">
-          <img className="aw-tile-img" src={workoutImg} srcSet={srcset(workoutImg640, 640, workoutImg, 1200)} sizes={TILE_LG_SIZES} alt={it.exercise.alt} width={1200} height={800} loading="lazy" decoding="async" />
+        <Tile
+          area="exercise"
+          icon={<Barbell size={20} weight="duotone" />}
+          title={it.exercise.title}
+          text={it.exercise.text}
+          tone="photo"
+        >
+          <ParallaxImage
+            className="aw-tile-img"
+            src={workoutImg}
+            srcSet={srcset(workoutImg640, 640, workoutImg, 1200)}
+            sizes={TILE_LG_SIZES}
+            alt={it.exercise.alt}
+            width={1200}
+            height={800}
+            loading="lazy"
+            decoding="async"
+            depthSrc={workoutDepth}
+            strength={0.03}
+          />
         </Tile>
 
-        <Tile area="meds" icon={<Pill size={20} weight="duotone" />} title={it.meds.title} text={it.meds.text} tone="detail">
+        <Tile
+          area="meds"
+          icon={<Pill size={20} weight="duotone" />}
+          title={it.meds.title}
+          text={it.meds.text}
+          tone="detail"
+        >
           <div className="aw-reminder" aria-hidden="true">
             <span className="aw-reminder-icon">
               <Pill size={18} weight="fill" />
@@ -509,12 +605,48 @@ function Platform({ c }: { c: Content }) {
           </div>
         </Tile>
 
-        <Tile area="sleep" icon={<MoonStars size={20} weight="duotone" />} title={it.sleep.title} text={it.sleep.text} tone="photo">
-          <img className="aw-tile-img" src={sleepImg} srcSet={srcset(sleepImg640, 640, sleepImg, 1000)} sizes={TILE_SM_SIZES} alt={it.sleep.alt} width={1000} height={563} loading="lazy" decoding="async" />
+        <Tile
+          area="sleep"
+          icon={<MoonStars size={20} weight="duotone" />}
+          title={it.sleep.title}
+          text={it.sleep.text}
+          tone="photo"
+        >
+          <ParallaxImage
+            className="aw-tile-img"
+            src={sleepImg}
+            srcSet={srcset(sleepImg640, 640, sleepImg, 1000)}
+            sizes={TILE_SM_SIZES}
+            alt={it.sleep.alt}
+            width={1000}
+            height={563}
+            loading="lazy"
+            decoding="async"
+            depthSrc={sleepDepth}
+            strength={0.03}
+          />
         </Tile>
 
-        <Tile area="community" icon={<UsersThree size={20} weight="duotone" />} title={it.community.title} text={it.community.text} tone="photo">
-          <img className="aw-tile-img" src={communityImg} srcSet={srcset(communityImg640, 640, communityImg, 1000)} sizes={TILE_SM_SIZES} alt={it.community.alt} width={1000} height={563} loading="lazy" decoding="async" />
+        <Tile
+          area="community"
+          icon={<UsersThree size={20} weight="duotone" />}
+          title={it.community.title}
+          text={it.community.text}
+          tone="photo"
+        >
+          <ParallaxImage
+            className="aw-tile-img"
+            src={communityImg}
+            srcSet={srcset(communityImg640, 640, communityImg, 1000)}
+            sizes={TILE_SM_SIZES}
+            alt={it.community.alt}
+            width={1000}
+            height={563}
+            loading="lazy"
+            decoding="async"
+            depthSrc={communityDepth}
+            strength={0.03}
+          />
         </Tile>
       </div>
     </section>
@@ -578,7 +710,12 @@ function AppShowcase({ c }: { c: Content }) {
                 <p>{step.text}</p>
                 {/* En móvil cada paso muestra su pantalla (no hay teléfono fijo). */}
                 <div className="aw-step-phone">
-                  <Phone src={SCREENS[i]} srcSet={SCREEN_SRCSETS[i]} alt={step.alt} island={!SCREEN_HAS_ISLAND[i]} />
+                  <Phone
+                    src={SCREENS[i]}
+                    srcSet={SCREEN_SRCSETS[i]}
+                    alt={step.alt}
+                    island={!SCREEN_HAS_ISLAND[i]}
+                  />
                 </div>
               </li>
             ))}
@@ -588,7 +725,9 @@ function AppShowcase({ c }: { c: Content }) {
           <div className="aw-app-sticky">
             <span className="aw-app-halo" />
             <div className="aw-phone aw-phone-stack">
-              {!SCREEN_HAS_ISLAND[active] && <span className="aw-phone-island" />}
+              {!SCREEN_HAS_ISLAND[active] && (
+                <span className="aw-phone-island" />
+              )}
               {SCREENS.map((src, i) => (
                 <img
                   key={src}
@@ -624,7 +763,18 @@ function Wearables({ c }: { c: Content }) {
   return (
     <section className="aw-wear" id="wearables" aria-labelledby="wear-title">
       <figure className="aw-wear-photo">
-        <img src={watchImg} srcSet={srcset(watchImg640, 640, watchImg, 1200)} sizes={WIDE_SIZES} alt={c.wearables.imageAlt} width={1200} height={800} loading="lazy" decoding="async" />
+        <ParallaxImage
+          src={watchImg}
+          srcSet={srcset(watchImg640, 640, watchImg, 1200)}
+          sizes={WIDE_SIZES}
+          alt={c.wearables.imageAlt}
+          width={1200}
+          height={800}
+          loading="lazy"
+          decoding="async"
+          depthSrc={watchDepth}
+          strength={0.03}
+        />
       </figure>
       <div className="aw-wear-panel">
         <h2 id="wear-title" className="aw-h2">
@@ -691,7 +841,12 @@ function Faq({ c }: { c: Content }) {
           <details key={item.q} name="aw-faq">
             <summary>
               {item.q}
-              <Plus size={18} weight="bold" aria-hidden className="aw-faq-icon" />
+              <Plus
+                size={18}
+                weight="bold"
+                aria-hidden
+                className="aw-faq-icon"
+              />
             </summary>
             <p>{item.a}</p>
           </details>
@@ -708,7 +863,19 @@ function Faq({ c }: { c: Content }) {
 function FinalCta({ c }: { c: Content }) {
   return (
     <section className="aw-cta" aria-labelledby="cta-title">
-      <img className="aw-cta-img" src={hydrationImg} srcSet={srcset(hydrationImg640, 640, hydrationImg, 1000)} sizes={WIDE_SIZES} alt={c.cta.imageAlt} width={1000} height={1500} loading="lazy" decoding="async" />
+      <ParallaxImage
+        className="aw-cta-img"
+        src={hydrationImg}
+        srcSet={srcset(hydrationImg640, 640, hydrationImg, 1000)}
+        sizes={WIDE_SIZES}
+        alt={c.cta.imageAlt}
+        width={1000}
+        height={1500}
+        loading="lazy"
+        decoding="async"
+        depthSrc={hydrationDepth}
+        strength={0.035}
+      />
       <div className="aw-cta-inner">
         <AgentPresence size={64} />
         <h2 id="cta-title" className="aw-cta-title">
@@ -716,7 +883,11 @@ function FinalCta({ c }: { c: Content }) {
         </h2>
         <p>{c.cta.lead}</p>
         <div className="aw-hero-ctas">
-          <a className="aw-btn aw-btn-light" href={ROUTES.membership} onClick={spaLink(ROUTES.membership)}>
+          <a
+            className="aw-btn aw-btn-light"
+            href={ROUTES.membership}
+            onClick={spaLink(ROUTES.membership)}
+          >
             <ShoppingCartSimple size={18} weight="bold" aria-hidden />
             {c.join}
             <ArrowRight size={18} weight="bold" aria-hidden />
@@ -768,17 +939,27 @@ function Footer({ c }: { c: Content }) {
           <h3>{c.footer.support}</h3>
           <ul>
             <li>
-              <a href={ROUTES.patientChannel} onClick={spaLink(ROUTES.patientChannel)}>
+              <a
+                href={ROUTES.patientChannel}
+                onClick={spaLink(ROUTES.patientChannel)}
+              >
                 {c.footer.patient}
               </a>
             </li>
             <li>
-              <a href={ROUTES.deleteAccount} onClick={spaLink(ROUTES.deleteAccount)}>
+              <a
+                href={ROUTES.deleteAccount}
+                onClick={spaLink(ROUTES.deleteAccount)}
+              >
                 {c.footer.deleteAccount}
               </a>
             </li>
             <li>
-              <a href={whatsappUrl(c.cta.whatsappMessage)} target="_blank" rel="noopener noreferrer">
+              <a
+                href={whatsappUrl(c.cta.whatsappMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 WhatsApp <ArrowUpRight size={14} weight="bold" aria-hidden />
               </a>
             </li>
@@ -787,7 +968,8 @@ function Footer({ c }: { c: Content }) {
       </div>
       <p className="aw-disclaimer">{c.footer.disclaimer}</p>
       <p className="aw-copy">
-        © {new Date().getFullYear()} {BRAND}. {c.footer.rights} {c.footer.photos}
+        © {new Date().getFullYear()} {BRAND}. {c.footer.rights}{" "}
+        {c.footer.photos}
       </p>
     </footer>
   );
