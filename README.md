@@ -66,6 +66,8 @@ original, sin cambios visuales ni de rendimiento.
 
 - Runtime: `public/parallax/` (build CDN 0.3.1 de `img-auto-parallax`, MIT).
   Solo se carga cuando el efecto se activa y no entra en el bundle de Vite.
+  Al mejorar, se sirve la variante real del tamaño × DPR (sin `srcset`), para
+  que la GPU reciba el bitmap completo y no una versión reducida por densidad.
 - Mapas: `*.depth.png` junto a cada foto (hero en `public/media`, fotos en
   `src/assets/aw`). Regenerar tras cambiar una foto:
   `python scripts/generate-depth-maps.py` (requiere Pillow y Node 22+).
