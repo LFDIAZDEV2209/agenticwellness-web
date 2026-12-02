@@ -10,12 +10,19 @@ export interface LiveCheckoutAttempt {
   checkoutKey: string;
 }
 
-export type LiveCheckoutResult = { supportReference: string } | "recipientNotEnabled" | "rate" | "paymentError";
+export type LiveCheckoutResult =
+  | { supportReference: string }
+  | "recipientNotEnabled"
+  | "rate"
+  | "changed"
+  | "paymentError";
 
 export async function requestLivePaidWelcome(
   attempt: LiveCheckoutAttempt,
   proof: string | undefined,
   signal: AbortSignal,
+  // Solo el checkout público verificado lo envía, y solo a confirm-public.
+  verificationToken?: string,
 ): Promise<LiveCheckoutResult> {
   try {
     const path = proof ? "confirm" : "confirm-public";
@@ -29,10 +36,12 @@ export async function requestLivePaidWelcome(
         "Content-Type": "application/json",
         ...(proof ? { "X-Wellness-Checkout-Test": proof } : {}),
       },
-      body: JSON.stringify(attempt),
+      body: JSON.stringify(!proof && verificationToken ? { ...attempt, verificationToken } : attempt),
       signal,
     });
     if (response.status === 429) return "rate";
+    // La membresía cambió entre la verificación y la confirmación: sin recibo.
+    if (response.status === 409 && !proof && verificationToken) return "changed";
     if (response.status === 403) {
       const error = await response.json();
       return error?.code === "demo_recipient_not_enabled" ? "recipientNotEnabled" : "paymentError";
