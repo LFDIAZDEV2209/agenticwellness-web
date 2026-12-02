@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import type { DetailedHTMLProps, HTMLAttributes } from "react";
 
 /*
  * Tipado del WebComponent `<img-auto-parallax>` que registra
@@ -9,7 +9,10 @@ import type { HTMLAttributes } from "react";
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
-      "img-auto-parallax": HTMLAttributes<HTMLElement> & {
+      "img-auto-parallax": DetailedHTMLProps<
+        HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
         src?: string;
         srcSet?: string;
         sizes?: string;
