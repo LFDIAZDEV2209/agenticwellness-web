@@ -55,6 +55,23 @@ verificado al terminar. El repo usa npm y `package-lock.json`; no mezcles gestor
 - No actives ni mezcles trabajo de pagos/activación de `origin/dev` en `main`: su promoción se
   integra y valida por separado.
 
+## Imágenes con paralaje
+
+Las fotos editoriales de la landing (hero, teselas de plataforma, wearables y CTA
+final) usan `<img-auto-parallax>` con un mapa de profundidad **precompilado**:
+el visitante descarga un PNG de decenas de KB, nunca el modelo ONNX de 19 MB.
+El efecto solo se activa en equipos con puntero fino, WebGPU, sin
+`prefers-reduced-motion` y sin ahorro de datos; en el resto se pinta el `<img>`
+original, sin cambios visuales ni de rendimiento.
+
+- Runtime: `public/parallax/` (build CDN 0.3.1 de `img-auto-parallax`, MIT).
+  Solo se carga cuando el efecto se activa y no entra en el bundle de Vite.
+- Mapas: `*.depth.png` junto a cada foto (hero en `public/media`, fotos en
+  `src/assets/aw`). Regenerar tras cambiar una foto:
+  `python scripts/generate-depth-maps.py` (requiere Pillow y Node 22+).
+- No aplicar a capturas de UI de la app ni a logos: el texto y los bordes se
+  deforman y pierden legibilidad.
+
 ## QA
 
 Antes de abrir PR:

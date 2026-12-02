@@ -17,8 +17,10 @@
   --teal-ink: #0b6b66;
   --cta: var(--aw-primary);
   --cta-shadow: var(--aw-primary-shadow);
-  --shadow-1: 0 1px 2px rgb(40 44 110 / 0.06), 0 8px 24px -12px rgb(40 44 110 / 0.18);
-  --shadow-2: 0 2px 6px rgb(40 44 110 / 0.06), 0 30px 60px -24px rgb(40 44 110 / 0.35);
+  --shadow-1:
+    0 1px 2px rgb(40 44 110 / 0.06), 0 8px 24px -12px rgb(40 44 110 / 0.18);
+  --shadow-2:
+    0 2px 6px rgb(40 44 110 / 0.06), 0 30px 60px -24px rgb(40 44 110 / 0.35);
   --radius-lg: 28px;
   --radius-md: 20px;
   --radius-sm: 14px;
@@ -32,7 +34,12 @@
   overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    "Manrope",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   font-size: 1rem;
   line-height: 1.6;
   font-optical-sizing: auto;
@@ -189,7 +196,9 @@
   height: 42px;
   border-radius: 999px;
   color: var(--ink);
-  transition: background-color 0.2s var(--ease), transform 0.12s ease-out;
+  transition:
+    background-color 0.2s var(--ease),
+    transform 0.12s ease-out;
 }
 .aw-icon-btn:hover {
   background: var(--line);
@@ -255,7 +264,9 @@
   color: var(--ink-2);
   font-size: 0.94rem;
   font-weight: 600;
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+  transition:
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease);
 }
 .aw-nav-links a:hover {
   color: var(--ink);
@@ -328,7 +339,7 @@
 .aw-hero-photo {
   z-index: -1;
 }
-.aw-hero-photo img {
+.aw-hero-photo :is(img, img-auto-parallax) {
   display: block;
   width: 100%;
   height: 100%;
@@ -338,7 +349,12 @@
 .aw-hero-photo::after {
   content: "";
   background:
-    linear-gradient(90deg, rgb(11 13 23 / 0.94), rgb(11 13 23 / 0.76) 53%, rgb(11 13 23 / 0.08) 78%),
+    linear-gradient(
+      90deg,
+      rgb(11 13 23 / 0.94),
+      rgb(11 13 23 / 0.76) 53%,
+      rgb(11 13 23 / 0.08) 78%
+    ),
     linear-gradient(0deg, rgb(11 13 23 / 0.78), transparent 43%);
 }
 .aw-hero-layout {
@@ -613,7 +629,9 @@
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 650;
-  transition: color 0.2s var(--ease), opacity 0.2s var(--ease);
+  transition:
+    color 0.2s var(--ease),
+    opacity 0.2s var(--ease);
 }
 .aw-replay:hover:not([aria-disabled="true"]) {
   color: var(--ink);
@@ -876,7 +894,10 @@
   border-radius: 50%;
   background: var(--bg);
   border: 2px solid var(--line-strong);
-  transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease), transform 0.4s var(--ease);
+  transition:
+    background-color 0.4s var(--ease),
+    border-color 0.4s var(--ease),
+    transform 0.4s var(--ease);
 }
 .aw-step[data-active] .aw-step-dot {
   background: var(--ink-2);
@@ -924,7 +945,9 @@
   height: 96.8%;
   opacity: 0;
   transform: scale(0.98);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease);
 }
 .aw-phone-stack > img[data-active] {
   opacity: 1;
@@ -950,7 +973,7 @@
   position: relative;
   min-height: 420px;
 }
-.aw-wear-photo img {
+.aw-wear-photo :is(img, img-auto-parallax) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1047,7 +1070,9 @@
   border-radius: 50%;
   background: var(--surface-solid);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-1), 0 0 0 6px var(--bg);
+  box-shadow:
+    var(--shadow-1),
+    0 0 0 6px var(--bg);
   color: var(--teal);
 }
 .aw-track h3 {
@@ -1225,16 +1250,26 @@
   }
 }
 @keyframes aw-title-enter {
-  from { transform: translateY(12px); }
+  from {
+    transform: translateY(12px);
+  }
 }
 @keyframes aw-photo-enter {
-  from { transform: scale(1.02); }
+  from {
+    transform: scale(1.02);
+  }
 }
 @keyframes aw-presence-enter {
-  from { opacity: 0; transform: translateY(8px); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 @keyframes aw-listening {
-  50% { opacity: 0.4; transform: scale(1.1); }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.1);
+  }
 }
 @keyframes aw-dot {
   0%,
@@ -1270,7 +1305,9 @@
   .aw-hero-title {
     animation: aw-title-enter 420ms var(--ease);
   }
-  .aw-hero-photo img {
+  /* Solo el <img> inicial: al mejorar al WebComponent no se re-reproduce la
+     entrada (el elemento se monta después y daría un zoom tardío). */
+  .aw-hero-photo > img {
     animation: aw-photo-enter 600ms var(--ease);
   }
   .aw-hero-agent {
@@ -1350,12 +1387,17 @@
   .aw-hero-agent {
     justify-self: start;
   }
-  .aw-hero-photo img {
+  .aw-hero-photo :is(img, img-auto-parallax) {
     object-position: 76% 34%;
   }
   .aw-hero-photo::after {
     background:
-      linear-gradient(0deg, rgb(11 13 23 / 0.96), rgb(11 13 23 / 0.78) 58%, transparent 91%),
+      linear-gradient(
+        0deg,
+        rgb(11 13 23 / 0.96),
+        rgb(11 13 23 / 0.78) 58%,
+        transparent 91%
+      ),
       linear-gradient(90deg, rgb(11 13 23 / 0.38), transparent 82%);
   }
   .aw-agent,
@@ -1483,7 +1525,7 @@
   .aw-hero-title {
     font-size: clamp(2.65rem, 12.8vw, 4.75rem);
   }
-  .aw-hero-photo img {
+  .aw-hero-photo :is(img, img-auto-parallax) {
     object-position: 73% 18%;
   }
   .aw-hero-ctas {

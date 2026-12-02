@@ -1,0 +1,1 @@
+export{r as DEFAULTS,l as DEFAULT_MODEL,t as DEFAULT_TAG,i as ImgAutoParallaxElement,u as MODEL_PRESETS,_ as clearCache,a as configure,n as defineImgAutoParallax,p as getGyroPermission,o as hasWebGpu,s as isSupported,d as listModels,m as onGyroPermissionChange,h as prefersGyro,c as preload,f as registerModel,g as requestGyroPermission}from"./src-CLJWB1BA.mjs";
