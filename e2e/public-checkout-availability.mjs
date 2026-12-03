@@ -3,6 +3,8 @@
 // El correo se comprueba en línea (debounce y al salir del campo) y solo un
 // correo disponible habilita la confirmación. Cubre respuestas viejas, carreras,
 // vencimiento y que sin el flag la simulación local y staging siguen igual.
+// También el código privado de activación de un solo uso que confirm-public
+// puede añadir al recibo, con su enlace a la app solo si es del mismo origen.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -94,7 +96,7 @@ async function testPage(browser, base, device, run) {
     page.on("request", request => {
       if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) mutations.push(request.url());
     });
-    await run(page, mutations, external);
+    await run(page, mutations, external, context);
     assert.deepEqual(external, [], "Ninguna solicitud debe salir del origen de la web.");
   } finally {
     await context.close();
@@ -170,6 +172,31 @@ const assertNoSecrets = async page => {
   assert.ok(!stored.includes("4242"));
 };
 
+// Código privado y enlace de bienvenida que confirm-public puede añadir al recibo.
+const activationCode = "K7MP-4X9T";
+const handoffToken = "fixture-handoff-" + "q".repeat(24);
+const withActivation = (origin, overrides = {}) => body => [202, {
+  ...accepted(body),
+  activationCode,
+  activationCodeExpiresAt: "2036-12-04T15:30:00Z",
+  activationUrl: origin + "/activar-membresia#paymentId=" + body.paymentId + "&token=" + handoffToken + "&lang=es",
+  ...(typeof overrides === "function" ? overrides(body) : overrides),
+}];
+const activationPanel = page => page.getByRole("region", { name: /código de activación|activation code/i });
+const payPublic = async (page, base) => {
+  await openCheckout(page, base);
+  await fillName(page);
+  await page.locator("#m-email").fill(email);
+  await fillMockCard(page);
+  await confirmButton(page).click();
+};
+const assertNoHandoff = async page => {
+  const stored = await page.evaluate(() =>
+    JSON.stringify([location.href, localStorage, sessionStorage, history.state, document.cookie]));
+  assert.ok(!stored.includes(handoffToken), "El token del enlace no se guarda ni queda en la URL");
+  assert.ok(!stored.includes(activationCode), "El código no se guarda");
+};
+
 const browser = await chromium.launch();
 try {
   const publicBase = await site("production", { VITE_PUBLIC_DEMO_WELCOME: "true" });
@@ -178,6 +205,11 @@ try {
     VITE_PUBLIC_DEMO_WELCOME: "true",
     VITE_PAID_ACTIVATION_DEMO: "true",
     VITE_GATEWAY_BASE_URL: gateway,
+  });
+  // Build público con la página de bienvenida nativa para seguir el enlace a la app.
+  const publicNative = await site("production", {
+    VITE_PUBLIC_DEMO_WELCOME: "true",
+    VITE_PAID_WELCOME_NATIVE: "true",
   });
   const privateBase = await site("production");
   const stagingPrivate = await site("staging", {
@@ -513,6 +545,125 @@ try {
       assert.deepEqual(mutations, [stagingPublic + availabilityPath, stagingPublic + publicConfirmPath]);
       assert.ok(!mutations.some(url => url.endsWith(confirmPath)));
     }));
+
+  await verify("código privado: separado de la referencia, copiar y continuar en la app sin referrer ni almacenamiento", () =>
+    testPage(browser, publicNative, devices["Pixel 7"], async (page, mutations, external, context) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: publicNative });
+      const logs = [];
+      page.on("console", message => logs.push(message.text()));
+      page.on("pageerror", error => logs.push(String(error)));
+      await availabilityRoute(page, publicNative, (_, n) => available(n));
+      const confirmations = await confirmRoute(page, publicNative, withActivation(publicNative));
+      await payPublic(page, publicNative);
+      await expect(page.getByRole("heading", { name: "Tu membresía está activa" })).toBeVisible();
+      await expect(page.getByText("Tu membresía está activa. Continúa en la app o usa este código con tu correo.",
+        { exact: false })).toBeVisible();
+      const reference = page.locator(".m-ref");
+      await expect(reference).toContainText("AW-100245");
+      await expect(reference).not.toContainText(activationCode);
+      const panel = activationPanel(page);
+      await expect(panel.getByRole("heading", { name: "Tu código de activación" })).toBeVisible();
+      await expect(panel.getByText(activationCode, { exact: true })).toBeVisible();
+      await expect(panel).not.toContainText("AW-100245");
+      await expect(panel).toContainText("Es privado: no lo compartas.");
+      await expect(panel).toContainText("escribe el correo de tu compra junto con este código");
+      await expect(panel).toContainText(/Vence: .*2036/);
+      await panel.getByRole("button", { name: "Copiar código" }).click();
+      await expect(panel.getByRole("status")).toHaveText("Código copiado.");
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), activationCode);
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      const link = panel.getByRole("link", { name: "Continuar en la app" });
+      const paymentId = confirmations[0].postDataJSON().paymentId;
+      const expected = publicNative + "/activar-membresia#paymentId=" + paymentId + "&token=" + handoffToken + "&lang=es";
+      await expect(link).toHaveAttribute("href", expected);
+      await expect(link).toHaveAttribute("rel", "noreferrer");
+      await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
+      await expect(link).not.toHaveAttribute("target", /.*/);
+      await assertNoHandoff(page);
+      const navigation = page.waitForRequest(request =>
+        request.isNavigationRequest() && new URL(request.url()).pathname === "/activar-membresia");
+      await link.click();
+      const headers = await (await navigation).allHeaders();
+      assert.equal(headers.referer, undefined, "El enlace no envía referrer");
+      await expect(page.getByRole("heading", { name: "Abre la app en tu teléfono" })).toBeVisible();
+      await expect(page).toHaveURL(publicNative + "/activar-membresia");
+      await assertNoHandoff(page);
+      assert.equal(confirmations.length, 1);
+      assert.deepEqual(mutations, [publicNative + availabilityPath, publicNative + publicConfirmPath]);
+      assert.deepEqual(external, []);
+      assert.ok(!logs.join("\n").includes(handoffToken) && !logs.join("\n").includes(activationCode),
+        "Ni el código ni el token aparecen en la consola");
+    }));
+
+  await verify("código privado en inglés con su explicación y enlace a la ruta aprobada", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async page => {
+      await availabilityRoute(page, publicBase, (_, n) => available(n));
+      await confirmRoute(page, publicBase, withActivation(publicBase, body => ({
+        activationUrl: publicBase + "/activate-membership#paymentId=" + body.paymentId + "&token=" + handoffToken + "&lang=en",
+      })));
+      await page.goto(publicBase + "/membership");
+      await page.getByRole("button", { name: "Cambiar a inglés" }).click();
+      await page.locator(".m-summary").getByRole("button", { name: "Continue to the demo" }).click();
+      await fillName(page);
+      await page.locator("#m-email").fill(email);
+      await fillMockCard(page);
+      await page.getByRole("button", { name: "Confirm simulated payment" }).click();
+      await expect(page.getByRole("heading", { name: "Your membership is active" })).toBeVisible();
+      const panel = activationPanel(page);
+      await expect(panel.getByRole("heading", { name: "Your activation code" })).toBeVisible();
+      await expect(panel.getByText(activationCode, { exact: true })).toBeVisible();
+      await expect(panel).toContainText("Keep it private.");
+      await expect(panel).toContainText("enter the email you used to pay together with this code");
+      await expect(panel).toContainText(/Expires: .*2036/);
+      await expect(panel.getByRole("button", { name: "Copy code" })).toBeVisible();
+      await expect(panel.getByRole("link", { name: "Continue in the app" }))
+        .toHaveAttribute("href", new RegExp("^" + publicBase + "/activate-membership#paymentId="));
+      await expect(page.locator(".m-ref")).toContainText("AW-100245");
+    }));
+
+  for (const [description, override] of [
+    ["otro origen", body => ({ activationUrl: "https://evil.example.test/activar-membresia#paymentId=" + body.paymentId + "&token=" + handoffToken })],
+    ["otro host del mismo sitio", body => ({ activationUrl: publicBase.replace("127.0.0.1", "localhost") + "/activar-membresia#paymentId=" + body.paymentId + "&token=" + handoffToken })],
+    ["ruta no aprobada", body => ({ activationUrl: publicBase + "/membresia#paymentId=" + body.paymentId + "&token=" + handoffToken })],
+    ["otro pago", () => ({ activationUrl: publicBase + "/activar-membresia#paymentId=11111111-1111-4111-8111-111111111111&token=" + handoffToken })],
+    ["parámetros de búsqueda", body => ({ activationUrl: publicBase + "/activar-membresia?x=1#paymentId=" + body.paymentId + "&token=" + handoffToken })],
+    ["esquema javascript", () => ({ activationUrl: "javascript:alert(1)" })],
+    ["sin enlace", () => ({ activationUrl: undefined })],
+  ]) {
+    await verify("enlace no confiable (" + description + "): muestra el código pero no el botón", () =>
+      testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations, external) => {
+        await availabilityRoute(page, publicBase, (_, n) => available(n));
+        await confirmRoute(page, publicBase, withActivation(publicBase, override));
+        await payPublic(page, publicBase);
+        const panel = activationPanel(page);
+        await expect(panel.getByText(activationCode, { exact: true })).toBeVisible();
+        await expect(panel).toContainText("escribe el correo de tu compra");
+        await expect(page.getByRole("link", { name: "Continuar en la app" })).toHaveCount(0);
+        await expect(page.locator("a[href*='token=']")).toHaveCount(0);
+        // Sin enlace, la acción principal vuelve a ser la de siempre.
+        await expect(page.getByRole("button", { name: "Volver al inicio" })).toHaveClass("button");
+        assert.deepEqual(external, []);
+      }));
+  }
+
+  for (const [description, override] of [
+    ["sin campos nuevos", body => accepted(body)],
+    ["código con formato inválido", body => ({ ...accepted(body), activationCode: "<b>x</b>",
+      activationUrl: publicBase + "/activar-membresia#paymentId=" + body.paymentId + "&token=" + handoffToken })],
+  ]) {
+    await verify("respaldo " + description + ": recibo y referencia actuales, sin código ni botón", () =>
+      testPage(browser, publicBase, devices["Desktop Chrome"], async page => {
+        await availabilityRoute(page, publicBase, (_, n) => available(n));
+        await confirmRoute(page, publicBase, body => [202, override(body)]);
+        await payPublic(page, publicBase);
+        await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+        await expect(page.getByText(/Solicitamos el correo de bienvenida. Cuando llegue/)).toBeVisible();
+        await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
+        await expect(activationPanel(page)).toHaveCount(0);
+        await expect(page.getByRole("link", { name: "Continuar en la app" })).toHaveCount(0);
+      }));
+  }
 
   await verify("sin flag público la simulación local conserva Luhn, no llama al backend e ignora los fragmentos", () =>
     testPage(browser, privateBase, devices["Desktop Chrome"], async (page, mutations) => {
