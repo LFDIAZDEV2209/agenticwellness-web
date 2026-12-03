@@ -12,7 +12,7 @@ import type { PlanId } from "./data";
 import { membershipContent } from "./content";
 import { requestLivePaidWelcome } from "./livePaidWelcome";
 import type { LiveCheckoutAttempt, LiveCheckoutResult } from "./livePaidWelcome";
-import { readCheckoutStatus, recoverCheckoutAccess, startCheckoutVerification } from "./publicCheckout";
+import { checkCheckoutEmail } from "./publicCheckout";
 import "../styles/membership.css";
 
 /* ------------------------------------------------------------------ */
@@ -105,21 +105,24 @@ const EMPTY_FORM: CardForm = {
 
 type Step = "plan" | "checkout" | "processing" | "done";
 
-/** Token opaco del enlace de verificación; `null` si el fragmento no era válido. */
+/** Token opaco de un enlace de verificación antiguo; el checkout ya no lo usa. */
 export type CheckoutTokenArrival = { value: string | null };
 
-/** Estado de la verificación de correo del checkout público. */
-type Verify =
-  | { kind: "request"; invalid?: boolean }
-  | { kind: "sent" }
-  | { kind: "checking" }
-  | { kind: "checkError" }
-  | { kind: "eligible" | "active_membership" | "activation_pending"; email: string };
+/**
+ * Comprobación del correo del checkout público, siempre ligada al correo
+ * exacto que se comprobó. `available` no se muestra: solo habilita el pago.
+ */
+type Availability =
+  | { kind: "idle" }
+  | { kind: "checking" | "inUse" | "invalid" | "notEnabled" | "retry"; email: string }
+  | { kind: "available"; email: string; token: string };
 
-type VerifyNotice = "rate" | "sendError" | "recoverSent" | "recoverError" | "changed" | "confirmChanged";
+type WelcomeError = Exclude<Extract<LiveCheckoutResult, string>, "inUse" | "invalidAvailability">;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REQUEST_TIMEOUT_MS = 15_000;
+const AVAILABILITY_DEBOUNCE_MS = 600;
+const AVAILABILITY_RETRY_MS = 4_000;
 
 const STEP_ORDER: Step[] = ["plan", "checkout", "processing", "done"];
 const PROCESS_STAGE_MS = 900;
@@ -154,9 +157,10 @@ function SectionHead({
 /* Página                                                              */
 /* ------------------------------------------------------------------ */
 
+// Los enlaces antiguos (#checkoutToken=) se quitan de la URL antes de montar la
+// página; el checkout ya no los necesita, así que solo se aceptan por compatibilidad.
 export function MembershipPage({
   checkoutTest,
-  checkoutToken,
 }: {
   checkoutTest?: string;
   checkoutToken?: CheckoutTokenArrival;
@@ -165,9 +169,9 @@ export function MembershipPage({
   const c = membershipContent[language];
   const publicDemo = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
   const liveTest = !CHECKOUT_URL && (Boolean(checkoutTest) || publicDemo);
-  // El checkout público exige verificar el correo antes del pago simulado.
-  // La prueba privada con cabecera conserva su flujo sin verificación.
-  const publicVerify = !CHECKOUT_URL && publicDemo && !checkoutTest;
+  // El checkout público comprueba el correo en línea antes del pago simulado.
+  // La prueba privada con cabecera conserva su flujo sin comprobación.
+  const publicCheckout = !CHECKOUT_URL && publicDemo && !checkoutTest;
 
   const [plan, setPlan] = useState<PlanId>("annual");
   const [step, setStep] = useState<Step>("plan");
@@ -175,17 +179,16 @@ export function MembershipPage({
   const [orderRef, setOrderRef] = useState("");
   const [form, setForm] = useState<CardForm>(EMPTY_FORM);
   const [showErrors, setShowErrors] = useState(false);
-  const [welcomeError, setWelcomeError] = useState<Extract<LiveCheckoutResult, string>>();
+  const [welcomeError, setWelcomeError] = useState<WelcomeError>();
   const liveAttempt = useRef<LiveCheckoutAttempt | null>(null);
   const liveRequest = useRef<AbortController | null>(null);
-  const [verify, setVerify] = useState<Verify>({ kind: "request" });
-  const [verifyNotice, setVerifyNotice] = useState<VerifyNotice>();
-  const [verifyEmail, setVerifyEmail] = useState("");
-  const [verifyShowError, setVerifyShowError] = useState(false);
-  const [verifyBusy, setVerifyBusy] = useState(false);
-  const verificationToken = useRef<string | null>(null);
-  const verifyRequest = useRef<AbortController | null>(null);
-  const planChosen = useRef(false);
+  // Checkout público: token de disponibilidad solo en memoria.
+  const [availability, setAvailability] = useState<Availability>({ kind: "idle" });
+  const [emailBlurError, setEmailBlurError] = useState(false);
+  const availabilityRequest = useRef<AbortController | null>(null);
+  const availabilityTimer = useRef<number | undefined>(undefined);
+  // Pide enfocar el correo cuando el campo vuelva a estar habilitado.
+  const [focusEmail, setFocusEmail] = useState(0);
 
   const timers = useRef<number[]>([]);
   const firstRun = useRef(true);
@@ -240,20 +243,16 @@ export function MembershipPage({
       timers.current.forEach(clearTimeout);
       liveRequest.current?.abort();
       liveRequest.current = null;
-      verifyRequest.current?.abort();
-      verifyRequest.current = null;
+      window.clearTimeout(availabilityTimer.current);
+      availabilityRequest.current?.abort();
+      availabilityRequest.current = null;
     },
     [],
   );
 
-  // Los cambios de estado dentro del paso de pago también mueven el foco al título.
-  const verifyKind = verify.kind;
-  const verifyFocus = useRef(verifyKind);
   useEffect(() => {
-    if (verifyFocus.current === verifyKind) return;
-    verifyFocus.current = verifyKind;
-    if (step === "checkout") document.getElementById("m-step-heading")?.focus({ preventScroll: true });
-  }, [verifyKind, step]);
+    if (focusEmail) document.getElementById("m-email")?.focus();
+  }, [focusEmail]);
 
   const summaryRows =
     plan === "annual"
@@ -300,122 +299,7 @@ export function MembershipPage({
           },
         ];
 
-  const goCheckout = () => {
-    planChosen.current = true;
-    setStep("checkout");
-  };
-
-  /** Una sola solicitud de verificación en curso; las respuestas viejas se ignoran. */
-  const beginVerifyRequest = () => {
-    verifyRequest.current?.abort();
-    const controller = new AbortController();
-    verifyRequest.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    return {
-      signal: controller.signal,
-      done: () => {
-        window.clearTimeout(timeout);
-        if (verifyRequest.current !== controller) return false;
-        verifyRequest.current = null;
-        return true;
-      },
-    };
-  };
-
-  const checkVerification = async () => {
-    const token = verificationToken.current;
-    if (!token) {
-      setVerify({ kind: "request", invalid: true });
-      return;
-    }
-    setVerify({ kind: "checking" });
-    setStep("checkout");
-    const request = beginVerifyRequest();
-    const result = await readCheckoutStatus(token, request.signal);
-    if (!request.done() || verificationToken.current !== token) return;
-    if (result === "invalid") {
-      verificationToken.current = null;
-      setVerify({ kind: "request", invalid: true });
-      return;
-    }
-    if (result === "error") {
-      setVerify({ kind: "checkError" });
-      return;
-    }
-    setVerify({ kind: result.status, email: result.email });
-    if (result.status === "eligible") {
-      setForm((current) => ({ ...current, email: result.email }));
-      setShowErrors(false);
-      // Sin un plan elegido en esta pestaña se vuelve a elegir; si existe, se conserva.
-      if (!planChosen.current) setStep("plan");
-    }
-  };
-
-  // Llegada del enlace del correo (al cargar o con la pestaña ya abierta).
-  useEffect(() => {
-    if (!checkoutToken || !publicVerify) return;
-    liveRequest.current?.abort();
-    liveRequest.current = null;
-    payingRef.current = false;
-    setPaying(false);
-    setWelcomeError(undefined);
-    setVerifyNotice(undefined);
-    verificationToken.current = checkoutToken.value;
-    if (checkoutToken.value === null) {
-      setVerify({ kind: "request", invalid: true });
-      setStep("checkout");
-      return;
-    }
-    void checkVerification();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkoutToken, publicVerify]);
-
-  const verifyEmailOk = EMAIL_PATTERN.test(verifyEmail.trim());
-
-  const onRequestVerification = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (verifyBusy) return;
-    if (!verifyEmailOk) {
-      setVerifyShowError(true);
-      document.getElementById("m-verify-email")?.focus();
-      return;
-    }
-    setVerifyBusy(true);
-    setVerifyNotice(undefined);
-    const request = beginVerifyRequest();
-    const result = await startCheckoutVerification(verifyEmail.trim(), language, request.signal);
-    if (!request.done()) return;
-    setVerifyBusy(false);
-    if (result === "sent") setVerify({ kind: "sent" });
-    else setVerifyNotice(result === "rate" ? "rate" : "sendError");
-  };
-
-  const onRecover = async () => {
-    const token = verificationToken.current;
-    if (verifyBusy || !token) return;
-    setVerifyBusy(true);
-    setVerifyNotice(undefined);
-    const request = beginVerifyRequest();
-    const result = await recoverCheckoutAccess(token, request.signal);
-    if (!request.done()) return;
-    setVerifyBusy(false);
-    if (result === "changed") {
-      setVerifyNotice("changed");
-      void checkVerification();
-      return;
-    }
-    setVerifyNotice(result === "sent" ? "recoverSent" : result === "rate" ? "rate" : "recoverError");
-  };
-
-  const requestNewLink = () => {
-    verifyRequest.current?.abort();
-    verifyRequest.current = null;
-    verificationToken.current = null;
-    setVerifyBusy(false);
-    setVerifyNotice(undefined);
-    setVerifyShowError(false);
-    setVerify({ kind: "request" });
-  };
+  const goCheckout = () => setStep("checkout");
   const goBack = () => {
     if (liveTest && payingRef.current) return;
     timers.current.forEach(clearTimeout);
@@ -453,6 +337,76 @@ export function MembershipPage({
   const cscOk = /^\d{3,4}$/.test(form.csc);
   const formOk = nameOk && emailOk && cardOk && expOk && cscOk;
 
+  /* ---------------- Checkout público: disponibilidad del correo ---------------- */
+
+  const publicEmail = form.email.trim();
+  // Solo cuenta la comprobación del correo que está escrito ahora mismo.
+  const current =
+    publicCheckout && availability.kind !== "idle" && availability.email === publicEmail ? availability : null;
+  const availableToken = current?.kind === "available" ? current.token : null;
+  const emailInUse = current?.kind === "inUse";
+  const emailNotEnabled = current?.kind === "notEnabled";
+  // Al salir del campo (o si Auth lo rechaza) el formato se marca enseguida.
+  const emailInvalid = publicCheckout && publicEmail !== "" && ((emailBlurError && !emailOk) || current?.kind === "invalid");
+  const emailFormatError = (showErrors && !emailOk) || emailInvalid;
+  const emailHasError = emailFormatError || emailInUse || emailNotEnabled;
+
+  const cancelAvailability = () => {
+    window.clearTimeout(availabilityTimer.current);
+    availabilityTimer.current = undefined;
+    availabilityRequest.current?.abort();
+    availabilityRequest.current = null;
+  };
+
+  /** Una sola comprobación en curso; las respuestas de un correo anterior se ignoran. */
+  const checkAvailability = async (email: string) => {
+    cancelAvailability();
+    const controller = new AbortController();
+    availabilityRequest.current = controller;
+    setAvailability({ kind: "checking", email });
+    const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const result = await checkCheckoutEmail(email, controller.signal);
+    window.clearTimeout(timeout);
+    if (availabilityRequest.current !== controller) return;
+    availabilityRequest.current = null;
+    if (result === "rate" || result === "error") {
+      // Límite de frecuencia, red o tiempo agotado: se reintenta solo, sin pagar.
+      setAvailability({ kind: "retry", email });
+      availabilityTimer.current = window.setTimeout(() => void checkAvailability(email), AVAILABILITY_RETRY_MS);
+      return;
+    }
+    if (result === "invalid") setAvailability({ kind: "invalid", email });
+    else if (result === "recipientNotEnabled") setAvailability({ kind: "notEnabled", email });
+    else if (result.inUse) setAvailability({ kind: "inUse", email });
+    else setAvailability({ kind: "available", email, token: result.availabilityToken });
+  };
+
+  const onEmailChange = (value: string) => {
+    setForm((previous) => ({ ...previous, email: value }));
+    setShowErrors(false);
+    setWelcomeError(undefined);
+    if (!publicCheckout) return;
+    setEmailBlurError(false);
+    const email = value.trim();
+    if (current?.email === email) return;
+    cancelAvailability();
+    setAvailability({ kind: "idle" });
+    if (EMAIL_PATTERN.test(email)) {
+      availabilityTimer.current = window.setTimeout(() => void checkAvailability(email), AVAILABILITY_DEBOUNCE_MS);
+    }
+  };
+
+  const onEmailBlur = () => {
+    if (!publicCheckout) return;
+    if (!emailOk) {
+      if (publicEmail) setEmailBlurError(true);
+      return;
+    }
+    // Al salir del campo se comprueba ya, salvo que ese correo esté resuelto o en curso.
+    if (current && current.kind !== "retry") return;
+    void checkAvailability(publicEmail);
+  };
+
   const confirmLiveTest = async (proof?: string, token?: string) => {
     if (typeof crypto.randomUUID !== "function") {
       setWelcomeError("paymentError");
@@ -486,11 +440,17 @@ export function MembershipPage({
     liveRequest.current = null;
     payingRef.current = false;
     setPaying(false);
-    if (result === "changed") {
-      // La membresía cambió: nada de recibo, se vuelve a consultar el estado.
+    if (result === "inUse") {
+      // El correo pasó a estar en uso: sin recibo; se conservan nombre, plan y tarjeta.
       liveAttempt.current = null;
-      setVerifyNotice("confirmChanged");
-      void checkVerification();
+      cancelAvailability();
+      setAvailability({ kind: "inUse", email });
+      setFocusEmail((n) => n + 1);
+      return;
+    }
+    if (result === "invalidAvailability") {
+      // La comprobación venció: se repite en silencio y el usuario vuelve a confirmar.
+      void checkAvailability(email);
       return;
     }
     if (typeof result === "string") {
@@ -498,8 +458,8 @@ export function MembershipPage({
       return;
     }
     liveAttempt.current = null;
-    verificationToken.current = null;
-    setVerify({ kind: "request" });
+    cancelAvailability();
+    setAvailability({ kind: "idle" });
     setOrderRef(result.supportReference);
     setForm(EMPTY_FORM);
     setStep("done");
@@ -525,10 +485,9 @@ export function MembershipPage({
       }, 30);
       return;
     }
-    if (publicVerify) {
-      const token = verificationToken.current;
-      if (verify.kind !== "eligible" || !token) return;
-      void confirmLiveTest(undefined, token);
+    if (publicCheckout) {
+      // Solo con el correo actual comprobado y disponible; la tarjeta nunca se envía.
+      if (availableToken) void confirmLiveTest(undefined, availableToken);
       return;
     }
     if (liveTest) {
@@ -637,14 +596,6 @@ export function MembershipPage({
 
   const planStep = (
     <div className="m-step" key="plan">
-      {publicVerify && verify.kind === "eligible" && (
-        <p className="m-verified-notice" role="status">
-          <Icon name="check" size={15} />
-          <span>
-            {c.verify.planNotice} <b>{verify.email}</b>
-          </span>
-        </p>
-      )}
       <section className="m-card">
         <SectionHead id="m-step-heading" index="1" title={c.sections.plan} />
         <div
@@ -751,32 +702,34 @@ export function MembershipPage({
               {showErrors && !nameOk ? c.checkout.errorForm : ""}
             </span>
           </div>
-          <div className={fieldClass(emailOk)}>
-            <label htmlFor="m-email">{publicVerify ? c.verify.verified : c.checkout.email}</label>
-            {publicVerify && (
-              <span className="m-hint" id="m-email-hint">
-                {c.verify.verifiedHint}
-              </span>
-            )}
+          <div className={`m-field${emailHasError ? " has-error" : ""}`}>
+            <label htmlFor="m-email">{c.checkout.email}</label>
             <input
               id="m-email"
               name="email"
               type="email"
               autoComplete="email"
-              readOnly={publicVerify}
-              aria-invalid={(showErrors && !emailOk) || undefined}
-              aria-describedby={publicVerify ? "m-email-hint m-email-error" : "m-email-error"}
+              maxLength={publicCheckout ? 254 : undefined}
+              aria-invalid={emailHasError || undefined}
+              aria-describedby="m-email-error"
               enterKeyHint="next"
               value={form.email}
-              onChange={(e) => {
-                if (publicVerify) return;
-                setForm({ ...form, email: e.target.value });
-                setShowErrors(false);
-                setWelcomeError(undefined);
-              }}
+              onChange={(e) => onEmailChange(e.target.value)}
+              onBlur={onEmailBlur}
             />
+            {/* Siempre presente para que los lectores de pantalla anuncien el cambio. */}
             <span className="m-error" id="m-email-error" role="alert">
-              {showErrors && !emailOk ? c.checkout.errorForm : ""}
+              {emailInUse
+                ? c.liveWelcome.emailInUse
+                : emailNotEnabled
+                  ? c.liveWelcome.recipientNotEnabled
+                  : emailInvalid
+                    ? c.liveWelcome.emailError
+                    : emailFormatError
+                      ? c.checkout.errorForm
+                      : current?.kind === "retry"
+                        ? c.liveWelcome.checkRetry
+                        : ""}
             </span>
           </div>
         </fieldset>
@@ -884,7 +837,7 @@ export function MembershipPage({
           className="button m-cta aw-action"
           type="submit"
           aria-busy={paying || undefined}
-          disabled={!!liveTest && paying}
+          disabled={(!!liveTest && paying) || (publicCheckout && !availableToken)}
         >
           {paying ? (
             <span className="aw-action-spinner" aria-hidden="true" />
@@ -894,11 +847,6 @@ export function MembershipPage({
           {liveTest ? c.liveWelcome.confirm : c.checkout.pay + " " + usd(totals.dueToday)}
         </button>
         {welcomeError && <p className="m-error" role="alert">{c.liveWelcome[welcomeError]}</p>}
-        {publicVerify && (
-          <button type="button" className="m-ghost m-verify-switch" onClick={requestNewLink} disabled={paying}>
-            {c.verify.otherEmail}
-          </button>
-        )}
         <p className="m-secure">
           <Icon name="lock" size={14} />
           {liveTest ? c.liveWelcome.secureNote : c.checkout.secureNote}
@@ -912,161 +860,6 @@ export function MembershipPage({
           {c.checkout.whatsapp} <Icon name="diagonal" size={15} />
         </a>
       </form>
-    </div>
-  );
-
-  const noticeText: Record<VerifyNotice, string> = {
-    rate: c.verify.rate,
-    sendError: c.verify.sendError,
-    recoverSent: c.verify.recoverSent,
-    recoverError: c.verify.recoverError,
-    changed: c.verify.changed,
-    confirmChanged: c.liveWelcome.changed,
-  };
-  const noticeIsError = verifyNotice !== undefined && verifyNotice !== "recoverSent";
-  // Siempre presente para que los lectores de pantalla anuncien los cambios.
-  const noticeLine = (
-    <>
-      <p className="m-error" role="alert">
-        {noticeIsError && verifyNotice ? noticeText[verifyNotice] : ""}
-      </p>
-      <p className="m-verify-ok" role="status">
-        {verifyNotice === "recoverSent" ? noticeText.recoverSent : ""}
-      </p>
-    </>
-  );
-  const blocked = verify.kind === "active_membership" || verify.kind === "activation_pending";
-
-  const verifyStep = (
-    <div className="m-step" key="verify">
-      <div className="m-card m-checkout m-verify" aria-busy={verify.kind === "checking" || verifyBusy || undefined}>
-        <button type="button" className="m-back" onClick={goBack}>
-          {c.checkout.back}
-          <Icon name="chevron" size={16} />
-        </button>
-        <p className="m-step-eyebrow">
-          <span className="m-progress-dot" aria-hidden="true" />
-          {c.checkout.eyebrow}
-        </p>
-        {verify.kind === "checking" ? (
-          <>
-            <h2 id="m-step-heading" tabIndex={-1}>
-              {c.verify.title}
-            </h2>
-            <p className="m-step-desc m-verify-checking" role="status">
-              <span className="aw-action-spinner" aria-hidden="true" />
-              {c.verify.checking}
-            </p>
-            {noticeLine}
-          </>
-        ) : verify.kind === "checkError" ? (
-          <>
-            <h2 id="m-step-heading" tabIndex={-1}>
-              {c.verify.title}
-            </h2>
-            <p className="m-error" role="alert">
-              {c.verify.checkError}
-            </p>
-            <div className="m-done-actions">
-              <button className="button m-cta aw-action" type="button" onClick={() => void checkVerification()}>
-                {c.verify.retry}
-              </button>
-              <button className="m-ghost" type="button" onClick={requestNewLink}>
-                {c.verify.newLink}
-              </button>
-            </div>
-          </>
-        ) : verify.kind === "sent" ? (
-          <>
-            <h2 id="m-step-heading" tabIndex={-1}>
-              {c.verify.sentTitle}
-            </h2>
-            <p className="m-step-desc" role="status">
-              {c.verify.sent}
-            </p>
-            <div className="m-done-actions">
-              <button className="m-ghost" type="button" onClick={requestNewLink}>
-                {c.verify.otherEmail}
-              </button>
-            </div>
-          </>
-        ) : blocked ? (
-          <>
-            <h2 id="m-step-heading" tabIndex={-1}>
-              {verify.kind === "active_membership" ? c.verify.activeTitle : c.verify.pendingTitle}
-            </h2>
-            <p className="m-step-desc">
-              {verify.kind === "active_membership" ? c.verify.activeBody : c.verify.pendingBody}
-            </p>
-            <p className="m-verify-email">
-              <Icon name="check" size={14} />
-              <span>
-                {c.verify.verified}: <b>{verify.email}</b>
-              </span>
-            </p>
-            <button
-              className="button m-cta aw-action"
-              type="button"
-              onClick={() => void onRecover()}
-              disabled={verifyBusy}
-              aria-busy={verifyBusy || undefined}
-            >
-              {verifyBusy ? <span className="aw-action-spinner" aria-hidden="true" /> : <Icon name="arrow" size={16} />}
-              {verify.kind === "active_membership" ? c.verify.activeAction : c.verify.pendingAction}
-            </button>
-            {noticeLine}
-            <button className="m-ghost m-verify-switch" type="button" onClick={requestNewLink}>
-              {c.verify.otherEmail}
-            </button>
-          </>
-        ) : (
-          <form onSubmit={onRequestVerification} noValidate>
-            <h2 id="m-step-heading" tabIndex={-1}>
-              {c.verify.title}
-            </h2>
-            <p className="m-step-desc">{c.verify.description}</p>
-            {verify.kind === "request" && verify.invalid && (
-              <p className="m-error" role="alert">
-                {c.verify.invalid}
-              </p>
-            )}
-            <fieldset className="m-fieldset" disabled={verifyBusy}>
-              <legend>{c.checkout.contactTitle}</legend>
-              <div className={`m-field${verifyShowError && !verifyEmailOk ? " has-error" : ""}`}>
-                <label htmlFor="m-verify-email">{c.verify.email}</label>
-                <input
-                  id="m-verify-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  aria-invalid={(verifyShowError && !verifyEmailOk) || undefined}
-                  aria-describedby="m-verify-email-error"
-                  enterKeyHint="send"
-                  value={verifyEmail}
-                  onChange={(e) => {
-                    setVerifyEmail(e.target.value);
-                    setVerifyShowError(false);
-                    setVerifyNotice(undefined);
-                  }}
-                />
-                <span className="m-error" id="m-verify-email-error" role="alert">
-                  {verifyShowError && !verifyEmailOk ? c.verify.emailError : ""}
-                </span>
-              </div>
-            </fieldset>
-            <button
-              className="button m-cta aw-action"
-              type="submit"
-              disabled={verifyBusy}
-              aria-busy={verifyBusy || undefined}
-            >
-              {verifyBusy ? <span className="aw-action-spinner" aria-hidden="true" /> : <Icon name="arrow" size={16} />}
-              {c.verify.send}
-            </button>
-            {noticeLine}
-          </form>
-        )}
-      </div>
     </div>
   );
 
@@ -1177,9 +970,7 @@ export function MembershipPage({
     step === "plan"
       ? planStep
       : step === "checkout"
-        ? publicVerify && verify.kind !== "eligible"
-          ? verifyStep
-          : checkoutStep
+        ? checkoutStep
         : step === "processing"
           ? processingStep
           : doneStep;
