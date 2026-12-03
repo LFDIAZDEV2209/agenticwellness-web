@@ -15,6 +15,7 @@ export type LiveCheckoutResult =
   | "recipientNotEnabled"
   | "rate"
   | "changed"
+  | "invalidVerification"
   | "paymentError";
 
 export async function requestLivePaidWelcome(
@@ -42,6 +43,11 @@ export async function requestLivePaidWelcome(
     if (response.status === 429) return "rate";
     // La membresía cambió entre la verificación y la confirmación: sin recibo.
     if (response.status === 409 && !proof && verificationToken) return "changed";
+    // El enlace de verificación venció o ya no es válido: hay que pedir otro.
+    if (response.status === 400 && !proof && verificationToken) {
+      const error = await response.json().catch(() => null);
+      if (error?.code === "invalid_checkout_verification") return "invalidVerification";
+    }
     if (response.status === 403) {
       const error = await response.json();
       return error?.code === "demo_recipient_not_enabled" ? "recipientNotEnabled" : "paymentError";

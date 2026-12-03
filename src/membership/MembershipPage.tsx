@@ -164,10 +164,13 @@ export function MembershipPage({
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = membershipContent[language];
   const publicDemo = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
-  const liveTest = !CHECKOUT_URL && (Boolean(checkoutTest) || publicDemo);
+  // En el build público la clave privada nunca se usa ni se envía: la
+  // verificación de correo tiene prioridad aunque llegue una clave vieja.
+  const proof = publicDemo ? undefined : checkoutTest;
+  const liveTest = !CHECKOUT_URL && (Boolean(proof) || publicDemo);
   // El checkout público exige verificar el correo antes del pago simulado.
-  // La prueba privada con cabecera conserva su flujo sin verificación.
-  const publicVerify = !CHECKOUT_URL && publicDemo && !checkoutTest;
+  // La prueba privada con cabecera (solo sin el flag público) no verifica.
+  const publicVerify = !CHECKOUT_URL && publicDemo;
 
   const [plan, setPlan] = useState<PlanId>("annual");
   const [step, setStep] = useState<Step>("plan");
@@ -175,7 +178,7 @@ export function MembershipPage({
   const [orderRef, setOrderRef] = useState("");
   const [form, setForm] = useState<CardForm>(EMPTY_FORM);
   const [showErrors, setShowErrors] = useState(false);
-  const [welcomeError, setWelcomeError] = useState<Extract<LiveCheckoutResult, string>>();
+  const [welcomeError, setWelcomeError] = useState<Exclude<Extract<LiveCheckoutResult, string>, "invalidVerification">>();
   const liveAttempt = useRef<LiveCheckoutAttempt | null>(null);
   const liveRequest = useRef<AbortController | null>(null);
   const [verify, setVerify] = useState<Verify>({ kind: "request" });
@@ -493,6 +496,18 @@ export function MembershipPage({
       void checkVerification();
       return;
     }
+    if (result === "invalidVerification") {
+      // El enlace venció o se usó: se descarta el intento y se pide uno nuevo.
+      liveAttempt.current = null;
+      verifyRequest.current?.abort();
+      verifyRequest.current = null;
+      verificationToken.current = null;
+      setVerifyBusy(false);
+      setVerifyNotice(undefined);
+      setVerifyShowError(false);
+      setVerify({ kind: "request", invalid: true });
+      return;
+    }
     if (typeof result === "string") {
       setWelcomeError(result);
       return;
@@ -532,7 +547,7 @@ export function MembershipPage({
       return;
     }
     if (liveTest) {
-      void confirmLiveTest(checkoutTest);
+      void confirmLiveTest(proof);
       return;
     }
     // Se pinta el estado de carga y en el siguiente fotograma arranca el mismo

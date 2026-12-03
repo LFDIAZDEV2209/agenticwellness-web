@@ -37,6 +37,10 @@ const PatientChannelPage = lazy(() =>
   })),
 );
 
+// En el build público la verificación de correo siempre manda: una clave
+// privada (enlace viejo, pestaña reutilizada o navegación SPA) se descarta.
+const PUBLIC_DEMO = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
+
 // El fragmento no viaja al servidor. Quítalo antes de montar cualquier página
 // o seguir un enlace. El respaldo web no lee las credenciales del correo.
 function takeCheckoutTest(): string | null | undefined {
@@ -46,6 +50,7 @@ function takeCheckoutTest(): string | null | undefined {
   if (!isCheckoutTest && !(hash && isPaidWelcomePath(route))) return;
   window.history.replaceState(window.history.state, "", pathname + search);
   if (isCheckoutTest) {
+    if (PUBLIC_DEMO) return null;
     // Base64url canónico sin relleno para exactamente 32 bytes.
     return /^#checkout-test=([A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])$/.exec(hash)?.[1] ?? null;
   }
