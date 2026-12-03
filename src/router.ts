@@ -10,12 +10,19 @@ export const ROUTES = {
   activateMembership: PAID_WELCOME_PATHS.es,
   activateMembershipEnglish: PAID_WELCOME_PATHS.en,
   membership: "/membresia",
+  /** Alias en inglés del checkout público verificado. */
+  membershipEn: "/membership",
   patientChannel: "/atencion-a-la-persona",
 } as const;
 
 function normalize(pathname: string): string {
   const clean = pathname.replace(/\/+$/, "");
   return clean === "" ? "/" : clean;
+}
+
+export function isMembershipPath(pathname: string): boolean {
+  const path = normalize(pathname);
+  return path === ROUTES.membership || path === ROUTES.membershipEn;
 }
 
 export function isPaidWelcomePath(pathname: string): boolean {
