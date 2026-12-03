@@ -53,6 +53,8 @@ export interface PublicCheckoutAttempt {
   paymentId: string;
   plan: PlanId;
   email: string;
+  /** Nombre completo recortado; Auth lo guarda como nombre de contacto. */
+  memberName: string;
   language: "es" | "en";
   trial: false;
   checkoutKey: string;

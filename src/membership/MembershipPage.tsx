@@ -71,10 +71,12 @@ function useCountUp(target: number): number {
 /* ------------------------------------------------------------------ */
 
 type CardForm = {
+  name: string;
   email: string;
 };
 
 const EMPTY_FORM: CardForm = {
+  name: "",
   email: "",
 };
 
@@ -182,6 +184,7 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
   // Checkout público: token de disponibilidad, intento y recibo solo en memoria.
   const [availability, setAvailability] = useState<Availability>({ kind: "idle" });
   const [emailShowError, setEmailShowError] = useState(false);
+  const [nameShowError, setNameShowError] = useState(false);
   // Pide enfocar el correo cuando el campo vuelva a estar habilitado.
   const [focusEmail, setFocusEmail] = useState(0);
   const [publicPaying, setPublicPaying] = useState(false);
@@ -340,6 +343,9 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
 
   /* ---------------- Checkout público: disponibilidad del correo ---------------- */
 
+  const publicName = form.name.trim();
+  const publicNameOk = publicName.length >= 2;
+  const nameError = nameShowError && !publicNameOk;
   const publicEmail = form.email.trim();
   const publicEmailOk = EMAIL_PATTERN.test(publicEmail);
   // Solo cuenta la comprobación del correo que está escrito ahora mismo.
@@ -409,18 +415,22 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
     setPublicPaying(true);
     setPublicError(undefined);
     const email = publicEmail;
+    const memberName = publicName;
     const previous = publicAttempt.current;
-    // Repetir exactamente el mismo intento si se perdió la respuesta.
-    const attempt: PublicCheckoutAttempt = previous?.email === email && previous.plan === plan
-      ? previous
-      : {
-          paymentId: crypto.randomUUID(),
-          plan,
-          email,
-          language,
-          trial: false,
-          checkoutKey: crypto.randomUUID(),
-        };
+    // Repetir exactamente el mismo intento si se perdió la respuesta; si cambian
+    // el nombre, el correo o el plan, es un intento nuevo.
+    const attempt: PublicCheckoutAttempt =
+      previous?.email === email && previous.memberName === memberName && previous.plan === plan
+        ? previous
+        : {
+            paymentId: crypto.randomUUID(),
+            plan,
+            email,
+            memberName,
+            language,
+            trial: false,
+            checkoutKey: crypto.randomUUID(),
+          };
     publicAttempt.current = attempt;
     const controller = new AbortController();
     publicRequest.current = controller;
@@ -432,7 +442,7 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
     publicPayingRef.current = false;
     setPublicPaying(false);
     if (result === "inUse") {
-      // El correo pasó a estar en uso: sin recibo; se conservan plan y tarjeta.
+      // El correo pasó a estar en uso: sin recibo; se conservan nombre, plan y tarjeta.
       publicAttempt.current = null;
       cancelAvailability();
       setAvailability({ kind: "inUse", email });
@@ -565,13 +575,24 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
     if (publicCheckout) {
       // Solo con el correo actual comprobado y disponible; la tarjeta nunca se envía.
       if (publicPayingRef.current) return;
+      // Como el formulario original: se marcan todos los campos y se enfoca el primero.
+      const invalidCard = invalidCardFields(card);
+      setNameShowError(!publicNameOk);
+      setEmailShowError(!publicEmailOk);
+      setCardErrors(invalidCard);
+      if (!publicNameOk) {
+        document.getElementById("m-name")?.focus();
+        return;
+      }
       if (!publicEmailOk) {
-        setEmailShowError(true);
         document.getElementById("m-email")?.focus();
         return;
       }
       if (!availableToken) return;
-      if (cardBlocksPayment()) return;
+      if (invalidCard.length) {
+        focusFirstInvalid(invalidCard);
+        return;
+      }
       void confirmPublic(availableToken);
       return;
     }
@@ -804,33 +825,58 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
           </div>
         )}
         {publicCheckout && (
-          <div className={`m-field${emailInUse || emailFormatError ? " has-error" : ""}`}>
-            <label htmlFor="m-email">{c.paidDemo.email}</label>
-            <input
-              id="m-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder={c.checkout.emailPlaceholder}
-              maxLength={254}
-              aria-describedby="m-email-error m-checkout-description"
-              aria-invalid={emailInUse || emailFormatError || undefined}
-              disabled={publicPaying}
-              value={form.email}
-              onChange={(event) => onPublicEmailChange(event.target.value)}
-              onBlur={onPublicEmailBlur}
-            />
-            {/* Siempre presente para que los lectores de pantalla anuncien el cambio. */}
-            <span className="m-error" id="m-email-error" role="alert">
-              {emailInUse
-                ? c.publicCheckout.emailInUse
-                : emailFormatError
-                  ? c.publicCheckout.emailError
-                  : current?.kind === "retry"
-                    ? c.publicCheckout.checkRetry
-                    : ""}
-            </span>
-          </div>
+          <fieldset className="m-fieldset" disabled={publicPaying}>
+            <legend>{c.checkout.contactTitle}</legend>
+            <div className={`m-field${nameError ? " has-error" : ""}`}>
+              <label htmlFor="m-name">{c.checkout.name}</label>
+              <input
+                id="m-name"
+                name="name"
+                autoComplete="name"
+                maxLength={120}
+                aria-invalid={nameError || undefined}
+                aria-describedby="m-name-error"
+                enterKeyHint="next"
+                value={form.name}
+                onChange={(event) => {
+                  const name = event.target.value;
+                  setForm((previous) => ({ ...previous, name }));
+                  setNameShowError(false);
+                  setPublicError(undefined);
+                }}
+              />
+              <span className="m-error" id="m-name-error" role="alert">
+                {nameError ? c.checkout.errorForm : ""}
+              </span>
+            </div>
+            <div className={`m-field${emailInUse || emailFormatError ? " has-error" : ""}`}>
+              <label htmlFor="m-email">{c.checkout.email}</label>
+              <input
+                id="m-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder={c.checkout.emailPlaceholder}
+                maxLength={254}
+                aria-describedby="m-email-error m-checkout-description"
+                aria-invalid={emailInUse || emailFormatError || undefined}
+                disabled={publicPaying}
+                value={form.email}
+                onChange={(event) => onPublicEmailChange(event.target.value)}
+                onBlur={onPublicEmailBlur}
+              />
+              {/* Siempre presente para que los lectores de pantalla anuncien el cambio. */}
+              <span className="m-error" id="m-email-error" role="alert">
+                {emailInUse
+                  ? c.publicCheckout.emailInUse
+                  : emailFormatError
+                    ? c.publicCheckout.emailError
+                    : current?.kind === "retry"
+                      ? c.publicCheckout.checkRetry
+                      : ""}
+              </span>
+            </div>
+          </fieldset>
         )}
         {/* La pasarela alojada (CHECKOUT_URL) recibe la tarjeta en su propia página: aquí no hay campos. */}
         {(showPaidActivationDemo || publicCheckout || !CHECKOUT_URL) && (

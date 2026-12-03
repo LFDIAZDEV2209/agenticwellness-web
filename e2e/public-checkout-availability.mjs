@@ -1,4 +1,5 @@
-// KAN-195 en dev: checkout público con el formulario original (correo + tarjeta).
+// KAN-195 en dev: checkout público con el formulario original (nombre completo,
+// correo y tarjeta).
 // El correo se comprueba en línea (debounce y al salir del campo) y solo un
 // correo disponible habilita la confirmación. Cubre respuestas viejas, carreras,
 // vencimiento y que sin el flag la simulación local y staging siguen igual.
@@ -32,6 +33,7 @@ const verificationToken = "vt_" + Buffer.alloc(30, 7).toString("base64url");
 const tokenFor = n => "at_" + Buffer.alloc(30, n).toString("base64url");
 const fixtureProof = Buffer.alloc(32, 91).toString("base64url");
 const email = "qa@example.invalid";
+const memberName = "Ana Pérez";
 const usedEmail = "usado@example.invalid";
 const inUseEs = "Este correo ya está en uso.";
 let failures = 0;
@@ -152,6 +154,8 @@ const confirmRoute = async (page, base, respond = body => [202, accepted(body)])
 };
 
 const emailError = page => page.locator("#m-email-error");
+const nameError = page => page.locator("#m-name-error");
+const fillName = (page, value = memberName) => page.locator("#m-name").fill(value);
 const openCheckout = async (page, base, path = checkoutPath) => {
   await page.goto(base + path);
   await continueDemo(page).click();
@@ -181,15 +185,24 @@ try {
     VITE_GATEWAY_BASE_URL: gateway,
   });
 
-  await verify("formulario original: correo y tarjeta en el mismo paso, sin panel de código ni enlace", () =>
+  await verify("formulario original: nombre, correo y tarjeta en el mismo paso, sin panel de código ni enlace", () =>
     testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
       await openCheckout(page, publicBase);
       const form = page.locator("form.m-checkout");
-      await expect(form.locator("#m-email")).toBeEditable();
+      const contact = form.getByRole("group", { name: "Tus datos" });
+      await expect(contact.getByLabel("Nombre completo")).toBeEditable();
+      await expect(contact.getByLabel("Correo electrónico")).toBeEditable();
+      await expect(contact.locator("#m-name")).toHaveAttribute("autocomplete", "name");
+      await expect(contact.locator("#m-name")).toHaveAttribute("maxlength", "120");
+      await expect(form.getByLabel("Nombre que aparece en la tarjeta")).toHaveAttribute("id", "m-ccname");
       await expect(form.locator("#m-card")).toBeVisible();
+      await expect(form.locator("#m-exp")).toBeVisible();
+      await expect(form.locator("#m-csc")).toBeVisible();
+      await expect(form.locator('input[type="tel"], [autocomplete="tel"], [autocomplete^="address"], [autocomplete="street-address"]')).toHaveCount(0);
       const order = await form.evaluate(el =>
-        [...el.querySelectorAll("#m-email, #m-card, button[type=submit]")].map(node => node.id || "submit"));
-      assert.deepEqual(order, ["m-email", "m-card", "submit"]);
+        [...el.querySelectorAll("#m-name, #m-email, #m-card, #m-ccname, #m-exp, #m-csc, button[type=submit]")]
+          .map(node => node.id || "submit"));
+      assert.deepEqual(order, ["m-name", "m-email", "m-card", "m-ccname", "m-exp", "m-csc", "submit"]);
       await expect(page.locator(".m-verify, #m-verify-email, #m-code")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /enlace|código|Usar otro correo/i })).toHaveCount(0);
       await expect(confirmButton(page)).toBeDisabled();
@@ -203,12 +216,16 @@ try {
       await page.goto(publicBase + checkoutPath);
       await page.locator('label.m-plan:has(input[value="monthly"])').click();
       await continueDemo(page).click();
+      // El nombre se envía recortado.
+      await fillName(page, "  " + memberName + "  ");
       // Escritura rápida carácter a carácter: el debounce deja una sola llamada.
       await page.locator("#m-email").pressSequentially(email, { delay: 15 });
       await fillMockCard(page);
       await expect(confirmButton(page)).toBeDisabled();
       await expect(confirmButton(page)).toBeEnabled();
       assert.deepEqual(emailsOf(checks), [email]);
+      // La comprobación de disponibilidad solo recibe el correo.
+      assert.deepEqual(Object.keys(checks[0].body), ["email"]);
       assert.equal(checks[0].headers.cookie, undefined);
       assert.equal(checks[0].headers.referer, undefined);
       await expect(emailError(page)).toHaveText("");
@@ -220,9 +237,10 @@ try {
       assert.equal(confirmations.length, 1);
       const sent = confirmations[0].postDataJSON();
       assert.deepEqual(Object.keys(sent).sort(),
-        ["availabilityToken", "checkoutKey", "email", "language", "paymentId", "plan", "trial"]);
+        ["availabilityToken", "checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial"]);
       assert.equal(sent.availabilityToken, tokenFor(1));
       assert.equal(sent.email, email);
+      assert.equal(sent.memberName, memberName);
       assert.equal(sent.plan, "monthly");
       assert.equal(sent.trial, false);
       assert.ok(!JSON.stringify(sent).includes("4242"));
@@ -296,6 +314,7 @@ try {
       await expect(emailError(page)).toHaveText(inUseEs);
       await page.locator("#m-email").fill(email);
       await expect(confirmButton(page)).toBeEnabled();
+      await fillName(page);
       await fillMockCard(page);
       await confirmButton(page).click();
       await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
@@ -305,7 +324,7 @@ try {
       assert.equal(mutations.filter(url => url.endsWith(publicConfirmPath)).length, 1);
     }));
 
-  await verify("carrera: 409 al confirmar muestra el mismo mensaje, sin recibo, y conserva plan y tarjeta", () =>
+  await verify("carrera: 409 al confirmar muestra el mismo mensaje, sin recibo, y conserva nombre, plan y tarjeta", () =>
     testPage(browser, publicBase, devices["Desktop Chrome"], async page => {
       const checks = await availabilityRoute(page, publicBase, (_, n) => available(n));
       const confirmations = await confirmRoute(page, publicBase,
@@ -313,6 +332,7 @@ try {
       await page.goto(publicBase + checkoutPath);
       await page.locator('label.m-plan:has(input[value="monthly"])').click();
       await continueDemo(page).click();
+      await fillName(page);
       await page.locator("#m-email").fill(email);
       await fillMockCard(page);
       await confirmButton(page).click();
@@ -322,6 +342,9 @@ try {
       await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
       await expect(confirmButton(page)).toBeDisabled();
       await expect(page.locator("#m-card")).toHaveValue("4242 4242 4242 4242");
+      await expect(page.locator("#m-name")).toHaveValue(memberName);
+      await expect(page.locator("#m-name")).toBeEditable();
+      await expect(nameError(page)).toHaveText("");
       await expect(page.locator(".m-summary")).toContainText("Plan mensual");
       await expect(page.getByText("No pudimos confirmar el pago simulado")).toHaveCount(0);
       assert.equal(confirmations.length, 1);
@@ -334,6 +357,7 @@ try {
       const confirmations = await confirmRoute(page, publicBase, (body, n) =>
         n === 1 ? [400, { code: "invalid_checkout_availability" }] : [202, accepted(body)]);
       await openCheckout(page, publicBase);
+      await fillName(page);
       await page.locator("#m-email").fill(email);
       await fillMockCard(page);
       await expect(confirmButton(page)).toBeEnabled();
@@ -354,6 +378,65 @@ try {
       // El mismo intento se repite con el token nuevo.
       assert.equal(second.paymentId, first.paymentId);
       assert.equal(second.checkoutKey, first.checkoutKey);
+      assert.equal(second.memberName, memberName);
+    }));
+
+  await verify("nombre completo: validación original, foco y reintento ligado a nombre y correo", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async page => {
+      const checks = await availabilityRoute(page, publicBase, (_, n) => available(n));
+      const confirmations = await confirmRoute(page, publicBase, (body, n) =>
+        n === 1 ? [500, {}] : [202, accepted(body)]);
+      await openCheckout(page, publicBase);
+      await page.locator("#m-email").fill(email);
+      await fillMockCard(page);
+      await expect(confirmButton(page)).toBeEnabled();
+      // Sin nombre (o con un solo carácter) no se confirma: mensaje original y foco.
+      for (const value of ["", " A "]) {
+        await fillName(page, value);
+        await confirmButton(page).click();
+        await expect(nameError(page)).toHaveText("Completa los campos marcados.");
+        await expect(page.locator("#m-name")).toHaveAttribute("aria-invalid", "true");
+        await expect(page.locator("#m-name")).toBeFocused();
+      }
+      assert.equal(confirmations.length, 0);
+      // Escribir borra el error.
+      await fillName(page, "Ana");
+      await expect(nameError(page)).toHaveText("");
+      await expect(page.locator("#m-name")).not.toHaveAttribute("aria-invalid", /.*/);
+      // Un error del servidor permite reintentar el mismo intento.
+      await confirmButton(page).click();
+      await expect(page.getByText("No pudimos confirmar el pago simulado. Intenta de nuevo.")).toBeVisible();
+      await confirmButton(page).click();
+      await expect.poll(() => confirmations.length).toBe(2);
+      const [first, second] = confirmations.map(request => request.postDataJSON());
+      assert.equal(first.memberName, "Ana");
+      assert.equal(second.paymentId, first.paymentId);
+      assert.equal(second.checkoutKey, first.checkoutKey);
+      await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
+      assert.equal(checks.length, 1);
+    }));
+
+  await verify("cambiar el nombre tras un error crea un intento nuevo", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async page => {
+      await availabilityRoute(page, publicBase, (_, n) => available(n));
+      const confirmations = await confirmRoute(page, publicBase, (body, n) =>
+        n === 1 ? [500, {}] : [202, accepted(body)]);
+      await openCheckout(page, publicBase);
+      await fillName(page);
+      await page.locator("#m-email").fill(email);
+      await fillMockCard(page);
+      await confirmButton(page).click();
+      await expect(page.getByText("No pudimos confirmar el pago simulado. Intenta de nuevo.")).toBeVisible();
+      await fillName(page, "Ana María Pérez");
+      await expect(page.getByText("No pudimos confirmar el pago simulado")).toHaveCount(0);
+      await confirmButton(page).click();
+      await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
+      const [first, second] = confirmations.map(request => request.postDataJSON());
+      assert.equal(second.memberName, "Ana María Pérez");
+      assert.notEqual(second.paymentId, first.paymentId);
+      assert.notEqual(second.checkoutKey, first.checkoutKey);
+      // El recibo limpia el formulario.
+      await expect(page.locator("#m-name")).toHaveCount(0);
     }));
 
   await verify("límite (429) y corte de red: aviso en línea y reintento automático", () =>
@@ -375,8 +458,13 @@ try {
       await page.goto(publicBase + "/membership");
       await page.getByRole("button", { name: "Cambiar a inglés" }).click();
       await page.locator(".m-summary").getByRole("button", { name: "Continue to the demo" }).click();
+      const contact = page.getByRole("group", { name: "Your details" });
+      await expect(contact.getByLabel("Full name")).toBeEditable();
+      await expect(contact.getByLabel("Email address")).toBeEditable();
+      await fillName(page, "J");
       await page.locator("#m-email").fill(usedEmail);
       await expect(emailError(page)).toHaveText("This email is already in use.");
+      await expect(nameError(page)).toHaveText("");
     }));
 
   await verify("móvil: mismo formulario, sin desbordes, mensaje bajo el correo", () =>
@@ -386,7 +474,8 @@ try {
       await page.locator("#m-email").fill(usedEmail);
       await expect(emailError(page)).toHaveText(inUseEs);
       const box = id => page.locator(id).boundingBox();
-      const [input, error, card] = [await box("#m-email"), await box("#m-email-error"), await box("#m-card")];
+      const [name, input, error, card] = [await box("#m-name"), await box("#m-email"), await box("#m-email-error"), await box("#m-card")];
+      assert.ok(name.y < input.y, "El nombre va antes del correo.");
       assert.ok(input.y < error.y && error.y < card.y, "El mensaje va entre el correo y la tarjeta.");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await page.screenshot({ path: path.join(tmpdir(), "public-checkout-availability-mobile.png"), fullPage: true });
@@ -402,6 +491,7 @@ try {
       await continueDemo(page).click();
       await expect(page.locator("#m-email")).toBeEditable();
       await expect(page.locator("#m-email")).toHaveValue("");
+      await expect(page.locator("#m-name")).toHaveValue("");
       assert.deepEqual(mutations, []);
       await assertNoSecrets(page);
     }));
@@ -413,11 +503,13 @@ try {
       await openCheckout(page, stagingPublic);
       await expect(page.locator("#m-paid-demo-email")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Iniciar prueba de demostración" })).toHaveCount(0);
+      await fillName(page);
       await page.locator("#m-email").fill(email);
       await fillMockCard(page);
       await confirmButton(page).click();
       await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
       assert.equal(confirmations.length, 1);
+      assert.equal(confirmations[0].postDataJSON().memberName, memberName);
       assert.deepEqual(mutations, [stagingPublic + availabilityPath, stagingPublic + publicConfirmPath]);
       assert.ok(!mutations.some(url => url.endsWith(confirmPath)));
     }));
@@ -431,6 +523,7 @@ try {
       await continueDemo(page).click();
       await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
       await expect(page.locator('input[type="email"]')).toHaveCount(0);
+      await expect(page.locator("#m-name")).toHaveCount(0);
       await fillMockCard(page, "4242 4242 4242 4241");
       await page.getByRole("button", { name: /^Simular pago/ }).click();
       await expect(page.locator("#m-card-error")).toContainText("no es válido");
@@ -449,6 +542,7 @@ try {
       await expect(page.locator("#m-paid-demo-email")).toBeEditable();
       await expect(page.getByRole("button", { name: "Iniciar prueba de demostración" })).toBeVisible();
       await expect(page.locator("#m-email")).toHaveCount(0);
+      await expect(page.locator("#m-name")).toHaveCount(0);
       await page.locator("#m-paid-demo-email").fill(email);
       await page.waitForTimeout(900);
       assert.deepEqual(mutations, []);

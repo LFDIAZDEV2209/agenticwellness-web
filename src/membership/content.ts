@@ -197,7 +197,7 @@ export const membershipContent = {
       rate: "Espera un momento e intenta de nuevo.",
     },
     publicCheckout: {
-      description: "Esta es una demostración. Escribe tu correo y confirma el pago simulado para recibir el enlace de bienvenida. No se realizará ningún cobro.",
+      description: "Esta es una demostración. Escribe tu nombre y tu correo, y confirma el pago simulado para recibir el enlace de bienvenida. No se realizará ningún cobro.",
       confirm: "Confirmar pago simulado",
       supportReference: "Referencia de soporte",
       receiptTitle: "Revisa tu correo",
@@ -425,7 +425,7 @@ export const membershipContent = {
       rate: "Wait a moment and try again.",
     },
     publicCheckout: {
-      description: "This is a demo. Enter your email and confirm the simulated payment to receive the welcome link. You won’t be charged.",
+      description: "This is a demo. Enter your name and email, then confirm the simulated payment to receive the welcome link. You won’t be charged.",
       confirm: "Confirm simulated payment",
       supportReference: "Support reference",
       receiptTitle: "Check your email",
