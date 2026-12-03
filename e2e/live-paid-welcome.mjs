@@ -19,6 +19,10 @@ const fixtureProof = Buffer.alloc(32, 91).toString("base64url");
 const checkoutPath = "/membresia";
 const confirmPath = "/api/auth/paid-activation/demo/confirm";
 const publicConfirmPath = "/api/auth/paid-activation/demo/confirm-public";
+const startPath = "/api/auth/paid-activation/demo/checkout/start";
+const statusPath = "/api/auth/paid-activation/demo/checkout/status";
+const recoverPath = "/api/auth/paid-activation/demo/checkout/recover";
+const verificationToken = "vt_" + Buffer.alloc(30, 7).toString("base64url");
 const activationFragment = "#paymentId=22d4f47c-3585-4d35-b63b-5b653e6e0116&token=fixture-not-for-store";
 const email = "qa@example.invalid";
 const iosListing = "https://apps.apple.com/us/app/agentic-wellness/id123456789";
@@ -117,28 +121,204 @@ try {
   });
 
   const publicBase = await site({ VITE_PUBLIC_DEMO_WELCOME: "true" });
-  await verify("membresía pública solicita correo sin código y explica que no hay cobro", () =>
+  const continueDemo = page => page.locator(".m-summary").getByRole("button", { name: "Continuar a la demostración" });
+  const statusRoute = (page, ...responses) => {
+    const bodies = [];
+    return page.route(publicBase + statusPath, route => {
+      bodies.push(route.request().postDataJSON());
+      const [status, json] = responses[Math.min(bodies.length, responses.length) - 1];
+      return status === 0 ? route.abort("connectionreset") : route.fulfill({ status, json });
+    }).then(() => bodies);
+  };
+  const fillCard = async page => {
+    await page.locator("#m-name").fill("Persona QA de contacto");
+    await page.locator("#m-card").fill("4242424242424242");
+    await page.locator("#m-exp").fill("1234");
+    await page.locator("#m-csc").fill("315");
+  };
+  const assertNoToken = async page => {
+    const stored = await page.evaluate(() => JSON.stringify([location.href, localStorage, sessionStorage, history.state]));
+    assert.ok(!stored.includes(verificationToken));
+  };
+
+  await verify("checkout público pide verificar el correo antes de mostrar el pago simulado", () =>
     testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
-      const requests = [];
+      const starts = [];
+      await page.route(publicBase + startPath, route => {
+        starts.push({ body: route.request().postDataJSON(), headers: route.request().headers() });
+        return starts.length === 1
+          ? route.fulfill({ status: 429, json: { code: "rate_limited" } })
+          : route.fulfill({ status: 202, json: { status: "accepted" } });
+      });
+      await page.goto(publicBase + checkoutPath);
+      await continueDemo(page).click();
+      await expect(page.getByRole("heading", { name: "Verifica tu correo" })).toBeFocused();
+      await expect(page.locator("#m-card")).toHaveCount(0);
+      await expect(confirmButton(page)).toHaveCount(0);
+      const send = page.getByRole("button", { name: "Enviar enlace de verificación" });
+      await page.locator("#m-verify-email").fill("no-es-correo");
+      await send.click();
+      await expect(page.locator("#m-verify-email-error")).toContainText("Escribe un correo válido.");
+      assert.deepEqual(mutations, []);
+      await page.locator("#m-verify-email").fill(email);
+      await send.click();
+      await expect(page.getByRole("alert").filter({ hasText: "Espera un momento e intenta de nuevo." })).toBeVisible();
+      await send.click();
+      await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+      await expect(page.getByText(/Si podemos usar ese correo/)).toBeVisible();
+      assert.equal(starts.length, 2);
+      for (const { body, headers } of starts) {
+        assert.deepEqual(body, { email, language: "es" });
+        assert.equal(headers.cookie, undefined);
+        assert.equal(headers.referer, undefined);
+      }
+      assert.deepEqual(mutations, [publicBase + startPath, publicBase + startPath]);
+    }));
+
+  await verify("enlace verificado en pestaña nueva elige plan y confirma con el token solo en confirm-public", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      const statuses = await statusRoute(page, [200, { status: "eligible", email }]);
+      const confirmations = [];
       await page.route(publicBase + publicConfirmPath, route => {
-        requests.push(route.request());
+        confirmations.push(route.request());
         return route.fulfill({ status: 202, json: accepted(route.request().postDataJSON()) });
       });
-      await checkout(page, publicBase, "", "4242424242424243");
+      await page.goto(publicBase + checkoutPath + "#checkoutToken=" + verificationToken);
+      await expect(page).toHaveURL(publicBase + checkoutPath);
+      await expect(page.getByRole("status").filter({ hasText: "Correo verificado. Elige tu plan" })).toContainText(email);
+      await page.locator("label.m-plan").filter({ hasText: "Mismo programa, pago mes a mes" }).click();
+      await continueDemo(page).click();
       await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
-      await expect(page.getByText(/No se realizará ningún cobro/)).toBeVisible();
-      await confirmButton(page).click();
-      await expect(page.locator("#m-card-error")).toContainText("no es válido");
-      assert.deepEqual(mutations, []);
-      await page.locator("#m-card").fill("4242424242424242");
+      await expect(page.locator("#m-email")).toHaveValue(email);
+      await expect(page.locator("#m-email")).toHaveAttribute("readonly", "");
+      await fillCard(page);
       await confirmButton(page).click();
       await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
       await expect(page.getByText("AW-100245", { exact: true })).toBeVisible();
-      assert.deepEqual(mutations, [publicBase + publicConfirmPath]);
-      assert.equal(requests[0].headers()["x-wellness-checkout-test"], undefined);
-      assert.deepEqual(Object.keys(requests[0].postDataJSON()).sort(),
-        ["checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial"]);
-      assert.equal(requests[0].postDataJSON().email, email);
+      assert.deepEqual(statuses, [{ verificationToken }]);
+      assert.equal(confirmations.length, 1);
+      const body = confirmations[0].postDataJSON();
+      assert.deepEqual(Object.keys(body).sort(),
+        ["checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial", "verificationToken"]);
+      assert.equal(body.verificationToken, verificationToken);
+      assert.equal(body.email, email);
+      assert.equal(body.plan, "monthly");
+      assert.equal(confirmations[0].headers()["x-wellness-checkout-test"], undefined);
+      assert.deepEqual(mutations, [publicBase + statusPath, publicBase + publicConfirmPath]);
+      await assertNoToken(page);
+    }));
+
+  await verify("enlace en inglés en una pestaña abierta conserva el plan elegido y reintenta el estado", () =>
+    testPage(browser, publicBase, devices["Pixel 7"], async (page, mutations) => {
+      const statuses = await statusRoute(page, [0], [200, { status: "eligible", email }]);
+      await page.goto(publicBase + "/membership");
+      await page.locator("label.m-plan").filter({ hasText: "Mismo programa, pago mes a mes" }).click();
+      await continueDemo(page).click();
+      await expect(page.getByRole("heading", { name: "Verifica tu correo" })).toBeVisible();
+      await page.evaluate(token => { location.hash = "checkoutToken=" + token; }, verificationToken);
+      await expect(page).toHaveURL(publicBase + "/membership");
+      await expect(page.getByRole("alert").filter({ hasText: "No pudimos verificar tu enlace" })).toBeVisible();
+      await page.getByRole("button", { name: "Reintentar" }).click();
+      await expect(page.getByRole("heading", { name: "Pago de demostración" })).toBeVisible();
+      await expect(page.locator("#m-email")).toHaveValue(email);
+      await expect(page.locator(".m-summary")).toContainText("Plan mensual");
+      assert.equal(statuses.length, 2);
+      assert.ok(!mutations.includes(publicBase + publicConfirmPath));
+      await assertNoToken(page);
+    }));
+
+  await verify("membresía activa no puede pagar y ofrece instrucciones de acceso", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      await statusRoute(page, [200, { status: "active_membership", email }]);
+      const recoveries = [];
+      await page.route(publicBase + recoverPath, route => {
+        recoveries.push(route.request().postDataJSON());
+        return recoveries.length === 1
+          ? route.fulfill({ status: 429, json: {} })
+          : route.fulfill({ status: 202, json: { status: "accepted" } });
+      });
+      await page.goto(publicBase + checkoutPath + "#checkoutToken=" + verificationToken);
+      await expect(page.getByRole("heading", { name: "Ya tienes una membresía activa" })).toBeFocused();
+      await expect(page.getByText(email, { exact: true })).toBeVisible();
+      await expect(page.locator("#m-card")).toHaveCount(0);
+      await expect(confirmButton(page)).toHaveCount(0);
+      const action = page.getByRole("button", { name: "Enviarme instrucciones de acceso" });
+      await action.click();
+      await expect(page.getByRole("alert").filter({ hasText: "Espera un momento e intenta de nuevo." })).toBeVisible();
+      await action.click();
+      await expect(page.getByRole("status").filter({ hasText: "te enviamos un correo con los siguientes pasos" })).toBeVisible();
+      // Volver al plan y continuar no abre el pago.
+      await page.getByRole("button", { name: "Volver a mi plan" }).click();
+      await continueDemo(page).click();
+      await expect(page.getByRole("heading", { name: "Ya tienes una membresía activa" })).toBeVisible();
+      await expect(confirmButton(page)).toHaveCount(0);
+      assert.deepEqual(recoveries, [{ verificationToken }, { verificationToken }]);
+      assert.ok(!mutations.includes(publicBase + publicConfirmPath));
+    }));
+
+  await verify("activación pendiente no permite segundo pago y reenvía; un 409 vuelve a consultar el estado", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      const statuses = await statusRoute(page,
+        [200, { status: "activation_pending", email }],
+        [200, { status: "active_membership", email }]);
+      await page.route(publicBase + recoverPath, route => route.fulfill({ status: 409, json: { code: "checkout_state_changed" } }));
+      await page.goto(publicBase + checkoutPath + "#checkoutToken=" + verificationToken);
+      await expect(page.getByRole("heading", { name: "Tu activación está pendiente" })).toBeVisible();
+      await expect(page.getByText(/No hace falta pagar de nuevo/)).toBeVisible();
+      await expect(confirmButton(page)).toHaveCount(0);
+      await page.getByRole("button", { name: "Reenviar correo de activación" }).click();
+      await expect(page.getByRole("heading", { name: "Ya tienes una membresía activa" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "El estado de tu membresía cambió" })).toBeVisible();
+      assert.equal(statuses.length, 2);
+      assert.ok(!mutations.includes(publicBase + publicConfirmPath));
+    }));
+
+  await verify("si la membresía cambia al confirmar no hay recibo y se revisa el estado", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      const statuses = await statusRoute(page,
+        [200, { status: "eligible", email }],
+        [200, { status: "activation_pending", email }]);
+      await page.route(publicBase + publicConfirmPath, route => route.fulfill({ status: 409, json: { code: "membership_changed" } }));
+      await page.goto(publicBase + checkoutPath + "#checkoutToken=" + verificationToken);
+      await continueDemo(page).click();
+      await fillCard(page);
+      await confirmButton(page).click();
+      await expect(page.getByRole("heading", { name: "Tu activación está pendiente" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "No se generó un recibo" })).toBeVisible();
+      await expect(page.getByText("AW-100245", { exact: true })).toHaveCount(0);
+      assert.deepEqual(statuses, [{ verificationToken }, { verificationToken }]);
+      assert.equal(mutations.filter(url => url === publicBase + publicConfirmPath).length, 1);
+    }));
+
+  await verify("enlace inválido o vencido vuelve a pedir el correo sin pago", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async (page, mutations) => {
+      await statusRoute(page, [400, { code: "invalid_checkout_verification" }]);
+      await page.goto(publicBase + checkoutPath + "#checkoutToken=" + verificationToken);
+      await expect(page.getByRole("alert").filter({ hasText: "El enlace no es válido o ya venció" })).toBeVisible();
+      await expect(page.locator("#m-verify-email")).toBeVisible();
+      await expect(confirmButton(page)).toHaveCount(0);
+      assert.deepEqual(mutations, [publicBase + statusPath]);
+      await page.goto(publicBase + checkoutPath + "#checkoutToken=corto");
+      await expect(page).toHaveURL(publicBase + checkoutPath);
+      await expect(page.getByRole("alert").filter({ hasText: "El enlace no es válido o ya venció" })).toBeVisible();
+      assert.deepEqual(mutations, [publicBase + statusPath]);
+    }));
+
+  await verify("en inglés la verificación usa el idioma de la interfaz", () =>
+    testPage(browser, publicBase, devices["Desktop Chrome"], async page => {
+      const starts = [];
+      await page.route(publicBase + startPath, route => {
+        starts.push(route.request().postDataJSON());
+        return route.fulfill({ status: 202, json: {} });
+      });
+      await page.goto(publicBase + "/membership");
+      await page.getByRole("button", { name: /^ES,/ }).click();
+      await page.locator(".m-summary").getByRole("button", { name: "Continue to the demo" }).click();
+      await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByRole("button", { name: "Send verification link" }).click();
+      await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+      assert.deepEqual(starts, [{ email, language: "en" }]);
     }));
 
   for (const [name, suffix] of [

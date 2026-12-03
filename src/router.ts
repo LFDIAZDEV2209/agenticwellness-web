@@ -5,12 +5,18 @@ export const ROUTES = {
   home: "/",
   deleteAccount: "/eliminar-cuenta",
   membership: "/membresia",
+  /** Alias en inglés: los enlaces de verificación en inglés abren aquí. */
+  membershipEn: "/membership",
   patientChannel: "/atencion-al-paciente",
 } as const;
 
 function normalize(pathname: string): string {
   const clean = pathname.replace(/\/+$/, "");
   return clean === "" ? "/" : clean;
+}
+
+export function isMembershipPath(path: string): boolean {
+  return path === ROUTES.membership || path === ROUTES.membershipEn;
 }
 
 export function usePathname(): string {

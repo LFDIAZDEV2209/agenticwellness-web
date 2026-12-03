@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { isPaidWelcomePath } from "./account/paidWelcomePaths";
 import { LandingPage } from "./landing/LandingPage";
 import { PreferencesProvider } from "./i18n/Preferences";
-import { ROUTES, usePathname } from "./router";
+import { ROUTES, isMembershipPath, usePathname } from "./router";
+import type { CheckoutTokenArrival } from "./membership/MembershipPage";
 import "./styles/index.css";
 // Orden de hojas heredado: programs.css va después de index.css.
 import "./styles/programs.css";
@@ -50,15 +51,34 @@ function takeCheckoutTest(): string | null | undefined {
   }
 }
 
-function Router({ initialCheckoutTest }: { initialCheckoutTest?: string }) {
+// Enlace de verificación del checkout público: el token opaco sale de la URL
+// antes de montar la página y solo se conserva en memoria.
+function takeCheckoutToken(): CheckoutTokenArrival | undefined {
+  const { pathname, search, hash } = window.location;
+  if (!isMembershipPath(pathname.replace(/\/+$/, "")) || !hash.startsWith("#checkoutToken=")) return;
+  window.history.replaceState(window.history.state, "", pathname + search);
+  return { value: /^#checkoutToken=([A-Za-z0-9._~-]{16,1024})$/.exec(hash)?.[1] ?? null };
+}
+
+function Router({
+  initialCheckoutTest,
+  initialCheckoutToken,
+}: {
+  initialCheckoutTest?: string;
+  initialCheckoutToken?: CheckoutTokenArrival;
+}) {
   const pathname = usePathname();
   const [checkoutTest, setCheckoutTest] = useState(initialCheckoutTest);
+  const [checkoutToken, setCheckoutToken] = useState(initialCheckoutToken);
   useEffect(() => {
     if (pathname !== ROUTES.membership) setCheckoutTest(undefined);
+    if (!isMembershipPath(pathname)) setCheckoutToken(undefined);
   }, [pathname]);
   useEffect(() => {
     // Pegar el enlace en una pestaña que ya está en membresía no recarga la web.
     const syncFragment = () => {
+      const arrival = takeCheckoutToken();
+      if (arrival) setCheckoutToken(arrival);
       const proof = takeCheckoutTest();
       if (proof !== undefined) setCheckoutTest(proof ?? undefined);
     };
@@ -83,10 +103,14 @@ function Router({ initialCheckoutTest }: { initialCheckoutTest?: string }) {
       </Suspense>
     );
   }
-  if (pathname === ROUTES.membership) {
+  if (isMembershipPath(pathname)) {
     return (
       <Suspense fallback={null}>
-        <MembershipPage key={checkoutTest ? "test" : "demo"} checkoutTest={checkoutTest} />
+        <MembershipPage
+          key={checkoutTest ? "test" : "demo"}
+          checkoutTest={checkoutTest}
+          checkoutToken={checkoutToken}
+        />
       </Suspense>
     );
   }
@@ -103,7 +127,7 @@ function Router({ initialCheckoutTest }: { initialCheckoutTest?: string }) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PreferencesProvider>
-      <Router initialCheckoutTest={takeCheckoutTest() ?? undefined} />
+      <Router initialCheckoutToken={takeCheckoutToken()} initialCheckoutTest={takeCheckoutTest() ?? undefined} />
     </PreferencesProvider>
   </StrictMode>,
 );
