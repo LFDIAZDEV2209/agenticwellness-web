@@ -1,23 +1,27 @@
 import type { PlanId } from "./data";
 
-// Verificación de correo del checkout público de demostración. Siempre mismo
-// origen (rutas relativas: proxy de Vite en desarrollo, CloudFront en
-// producción), sin cookies ni referer. El token vive solo en memoria.
-const BASE = "/api/auth/paid-activation/demo/checkout";
+// Checkout público de demostración. Siempre mismo origen (rutas relativas:
+// proxy de Vite en desarrollo, CloudFront en producción), sin cookies ni
+// referer. El token de disponibilidad vive solo en memoria.
+const AVAILABILITY_PATH = "/api/auth/paid-activation/demo/checkout/availability";
 const CONFIRM_PATH = "/api/auth/paid-activation/demo/confirm-public";
 
-/** Build público: la verificación de correo manda sobre cualquier otro checkout. */
+/** Build público: el checkout comprueba el correo antes del pago simulado. */
 export const PUBLIC_CHECKOUT = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
 
-export type CheckoutStatus = "eligible" | "active_membership" | "activation_pending";
-export type StartResult = "sent" | "rate" | "error";
-export type StatusResult = { status: CheckoutStatus; email: string } | "invalid" | "error";
-export type RecoverResult = "sent" | "rate" | "changed" | "error";
-
-const STATUSES: readonly string[] = ["eligible", "active_membership", "activation_pending"];
+/**
+ * Resultado de la comprobación del correo. `inUse` cubre tanto una cuenta
+ * existente como un pago pendiente de activación: la UI no los distingue.
+ */
+export type AvailabilityResult =
+  | { inUse: true }
+  | { inUse: false; availabilityToken: string }
+  | "invalid"
+  | "rate"
+  | "error";
 
 function post(path: string, body: unknown, signal: AbortSignal) {
-  return fetch(`${BASE}/${path}`, {
+  return fetch(path, {
     method: "POST",
     credentials: "omit",
     cache: "no-store",
@@ -29,51 +33,17 @@ function post(path: string, body: unknown, signal: AbortSignal) {
   });
 }
 
-export async function startCheckoutVerification(
-  email: string,
-  language: "es" | "en",
-  signal: AbortSignal,
-): Promise<StartResult> {
+export async function checkCheckoutEmail(email: string, signal: AbortSignal): Promise<AvailabilityResult> {
   try {
-    const response = await post("start", { email, language }, signal);
-    if (response.status === 202) return "sent";
+    const response = await post(AVAILABILITY_PATH, { email }, signal);
+    if (response.status === 400) return "invalid";
     if (response.status === 429) return "rate";
-    return "error";
-  } catch {
-    return "error";
-  }
-}
-
-export async function readCheckoutStatus(
-  verificationToken: string,
-  signal: AbortSignal,
-): Promise<StatusResult> {
-  try {
-    const response = await post("status", { verificationToken }, signal);
-    if (response.status === 400) {
-      const error = await response.json().catch(() => null);
-      return error?.code === "invalid_checkout_verification" ? "invalid" : "error";
-    }
     if (response.status !== 200) return "error";
     const result = await response.json();
-    return STATUSES.includes(result?.status) && typeof result.email === "string" && result.email.includes("@")
-      ? { status: result.status as CheckoutStatus, email: result.email }
+    if (result?.inUse === true) return { inUse: true };
+    return result?.inUse === false && typeof result.availabilityToken === "string" && result.availabilityToken
+      ? { inUse: false, availabilityToken: result.availabilityToken }
       : "error";
-  } catch {
-    return "error";
-  }
-}
-
-export async function recoverCheckoutAccess(
-  verificationToken: string,
-  signal: AbortSignal,
-): Promise<RecoverResult> {
-  try {
-    const response = await post("recover", { verificationToken }, signal);
-    if (response.status === 202) return "sent";
-    if (response.status === 429) return "rate";
-    if (response.status === 409) return "changed";
-    return "error";
   } catch {
     return "error";
   }
@@ -83,6 +53,8 @@ export interface PublicCheckoutAttempt {
   paymentId: string;
   plan: PlanId;
   email: string;
+  /** Nombre completo recortado; Auth lo guarda como nombre de contacto. */
+  memberName: string;
   language: "es" | "en";
   trial: false;
   checkoutKey: string;
@@ -92,37 +64,28 @@ export type ConfirmResult =
   | { supportReference: string; plan: PlanId }
   | "recipientNotEnabled"
   | "rate"
-  | "changed"
-  | "invalidVerification"
+  | "inUse"
+  | "invalidAvailability"
   | "paymentError";
 
 /**
  * Pago simulado del checkout público. Solo va a confirm-public, siempre con el
- * token de verificación y nunca con la clave privada ni los datos de tarjeta.
+ * token de disponibilidad y nunca con la clave privada ni los datos de tarjeta.
  */
 export async function confirmPublicCheckout(
   attempt: PublicCheckoutAttempt,
-  verificationToken: string,
+  availabilityToken: string,
   signal: AbortSignal,
 ): Promise<ConfirmResult> {
   try {
-    const response = await fetch(CONFIRM_PATH, {
-      method: "POST",
-      credentials: "omit",
-      cache: "no-store",
-      redirect: "error",
-      referrerPolicy: "no-referrer",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...attempt, verificationToken }),
-      signal,
-    });
+    const response = await post(CONFIRM_PATH, { ...attempt, availabilityToken }, signal);
     if (response.status === 429) return "rate";
-    // La membresía cambió entre la verificación y la confirmación: sin recibo.
-    if (response.status === 409) return "changed";
+    // El correo pasó a estar en uso entre la comprobación y la confirmación: sin recibo.
+    if (response.status === 409) return "inUse";
     if (response.status === 400) {
-      // El enlace venció o ya no es válido: hay que pedir otro.
+      // La comprobación venció o ya no corresponde: se vuelve a comprobar.
       const error = await response.json().catch(() => null);
-      return error?.code === "invalid_checkout_verification" ? "invalidVerification" : "paymentError";
+      return error?.code === "invalid_checkout_availability" ? "invalidAvailability" : "paymentError";
     }
     if (response.status === 403) {
       const error = await response.json().catch(() => null);

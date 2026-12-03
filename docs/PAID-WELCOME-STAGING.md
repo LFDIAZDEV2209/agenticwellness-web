@@ -67,18 +67,24 @@ entrega real vía SMTP en un entorno local, ejecuta el ensayo integrado de la
 app `e2e/paid-welcome-integration.mjs` con un checkout conectado, Auth,
 API, Gateway, PostgreSQL y Mailpit.
 
-## Checkout público verificado (KAN-195)
+## Checkout público (KAN-195)
 
-Con `VITE_PUBLIC_DEMO_WELCOME=true` el checkout de **Membresía** pide primero
-el correo y envía un enlace de verificación (`/membresia#checkoutToken=…`).
-El token sale de la URL antes de montar la página y vive solo en memoria. El
-pago simulado se muestra solo si `checkout/status` responde `eligible`; con una
-membresía activa o una activación pendiente se ofrece `checkout/recover` en vez
-de pagar. La confirmación va a `confirm-public` con el token; si vence, la web
-pide un enlace nuevo. El flag tiene prioridad sobre la demo conectada de
-staging y sobre la simulación local, y en ese build un fragmento
-`#checkout-test=` se descarta. Sin el flag, staging y la simulación local no
-cambian.
+Con `VITE_PUBLIC_DEMO_WELCOME=true` el checkout de **Membresía** usa el
+formulario original: correo editable y tarjeta de demostración en el mismo
+paso, sin código ni enlace previo. Al terminar de escribir un correo válido
+(debounce) o al salir del campo, la web llama a `checkout/availability` con
+`{ email }`; las solicitudes viejas se abortan. Si el correo ya tiene cuenta o
+un pago pendiente de activación se muestra solo «Este correo ya está en uso.»
+(sin distinguir el caso); si está disponible no se muestra nada. La
+confirmación queda deshabilitada hasta que el correo actual pase la
+comprobación, y va a `confirm-public` con el `availabilityToken` (solo en
+memoria). Un `409` al confirmar muestra el mismo mensaje sin recibo; un `400
+invalid_checkout_availability` repite la comprobación en silencio y espera otro
+clic. Plan y tarjeta se conservan. Ningún correo sale antes de una compra
+simulada confirmada y la tarjeta nunca se envía. El flag tiene prioridad sobre
+la demo conectada de staging y sobre la simulación local; en ese build los
+fragmentos `#checkout-test=` y `#checkoutToken=` (enlaces antiguos) se quitan
+de la URL y se ignoran. Sin el flag, staging y la simulación local no cambian.
 
 Las llamadas son siempre de mismo origen (`/api/…`): en desarrollo pasan por el
 proxy de Vite (`DEV_PROXY_TARGET`), que conserva la cabecera `Origin`. En Auth,
@@ -88,5 +94,6 @@ staging con el Gateway en otro origen (`VITE_GATEWAY_BASE_URL`), el checkout
 público no usa ese origen: `/api/auth/paid-activation/demo/` debe enrutarse
 desde el mismo host de la web.
 
-`node e2e/public-checkout-verified.mjs` cubre verificación, recuperación,
-token vencido, prioridad del flag y los flujos sin flag con un backend simulado.
+`node e2e/public-checkout-availability.mjs` cubre debounce y blur, respuestas
+viejas, correo en uso, carrera (409), comprobación vencida (400), 429 y red,
+móvil, prioridad del flag y los flujos sin flag con un backend simulado.
