@@ -1,4 +1,6 @@
+import { isPaidWelcomePath } from "../router";
 import type { PlanId } from "./data";
+import { paidWelcomeNativeEnabled } from "./paidActivationDemo";
 
 // Checkout público de demostración. Siempre mismo origen (rutas relativas:
 // proxy de Vite en desarrollo, CloudFront en producción), sin cookies ni
@@ -60,13 +62,59 @@ export interface PublicCheckoutAttempt {
   checkoutKey: string;
 }
 
+/**
+ * Acceso privado que confirm-public puede añadir al recibo. Solo vive en
+ * memoria mientras se muestra el recibo: nunca en almacenamiento ni historial.
+ */
+export interface PaidActivationHandoff {
+  code: string;
+  expiresAt?: Date;
+  /** Enlace de bienvenida del mismo origen, con #paymentId, token y lang. */
+  url?: string;
+}
+
 export type ConfirmResult =
-  | { supportReference: string; plan: PlanId }
+  | { supportReference: string; plan: PlanId; activation?: PaidActivationHandoff }
   | "recipientNotEnabled"
   | "rate"
   | "inUse"
   | "invalidAvailability"
   | "paymentError";
+
+const ACTIVATION_CODE = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+const ACTIVATION_TOKEN = /^[A-Za-z0-9._~-]{16,1024}$/;
+const ACTIVATION_URL_KEYS = new Set(["paymentId", "token", "lang"]);
+
+// Solo el mismo origen de la página (el host canónico que sirve el checkout) y
+// una ruta de bienvenida asociada a la app; cualquier otra cosa no muestra botón.
+function trustedActivationUrl(value: unknown, paymentId: string): string | undefined {
+  if (!paidWelcomeNativeEnabled) return;
+  if (typeof value !== "string" || value.length > 2048 || !URL.canParse(value)) return;
+  const url = new URL(value);
+  if (url.origin !== window.location.origin || url.username || url.password || url.search) return;
+  if (!isPaidWelcomePath(url.pathname)) return;
+  const params = new URLSearchParams(url.hash.slice(1));
+  const keys = [...params.keys()];
+  if (keys.some((key) => !ACTIVATION_URL_KEYS.has(key)) || new Set(keys).size !== keys.length) return;
+  if (params.get("paymentId") !== paymentId) return;
+  if (!ACTIVATION_TOKEN.test(params.get("token") ?? "")) return;
+  const lang = params.get("lang");
+  if (lang !== null && lang !== "es" && lang !== "en") return;
+  return url.href;
+}
+
+function activationOf(receipt: Record<string, unknown>, paymentId: string): PaidActivationHandoff | undefined {
+  const code = receipt.activationCode;
+  if (typeof code !== "string" || !ACTIVATION_CODE.test(code)) return;
+  const expires = typeof receipt.activationCodeExpiresAt === "string"
+    ? new Date(receipt.activationCodeExpiresAt)
+    : undefined;
+  return {
+    code,
+    expiresAt: expires && !Number.isNaN(expires.getTime()) ? expires : undefined,
+    url: trustedActivationUrl(receipt.activationUrl, paymentId),
+  };
+}
 
 /**
  * Pago simulado del checkout público. Solo va a confirm-public, siempre con el
@@ -99,7 +147,12 @@ export async function confirmPublicCheckout(
       receipt.membershipPaid === true &&
       typeof receipt.supportReference === "string" &&
       /^AW-[0-9]{6,19}$/.test(receipt.supportReference)
-      ? { supportReference: receipt.supportReference, plan: attempt.plan }
+      ? {
+          supportReference: receipt.supportReference,
+          plan: attempt.plan,
+          // Sin código válido se conserva el recibo actual ("Revisa tu correo").
+          activation: activationOf(receipt, attempt.paymentId),
+        }
       : "paymentError";
   } catch {
     return "paymentError";

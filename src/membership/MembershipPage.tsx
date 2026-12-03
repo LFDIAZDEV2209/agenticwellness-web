@@ -190,6 +190,9 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
   const [publicPaying, setPublicPaying] = useState(false);
   const [publicError, setPublicError] = useState<PublicError>();
   const [publicReceipt, setPublicReceipt] = useState<PublicReceipt | null>(null);
+  // Código y enlace privados del recibo público: solo en memoria y solo aquí.
+  const [codeCopy, setCodeCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const activation = publicReceipt?.activation;
   const availabilityRequest = useRef<AbortController | null>(null);
   const availabilityTimer = useRef<number | undefined>(undefined);
   const publicRequest = useRef<AbortController | null>(null);
@@ -463,8 +466,19 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
     setAvailability({ kind: "idle" });
     clearCard();
     setForm(EMPTY_FORM);
+    setCodeCopy("idle");
     setPublicReceipt(result);
     setStep("done");
+  };
+
+  const copyActivationCode = async () => {
+    if (!activation) return;
+    try {
+      await navigator.clipboard.writeText(activation.code);
+      setCodeCopy("copied");
+    } catch {
+      setCodeCopy("failed");
+    }
   };
 
   const selectionText =
@@ -977,16 +991,64 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
         <p className="m-step-eyebrow">{c.done.eyebrow}</p>
         <h2 id="m-step-heading" tabIndex={-1}>
           {CHECKOUT_URL ? c.done.title
-            : publicReceipt ? c.publicCheckout.receiptTitle
+            : publicReceipt
+              ? activation ? c.publicCheckout.activation.receiptTitle : c.publicCheckout.receiptTitle
               : paidReceipt?.membershipStatus === "active" ? c.paidDemo.receiptTitle : c.simulation.receiptTitle}
         </h2>
         {publicReceipt && (
           <>
-            <p className="m-step-desc">{c.publicCheckout.receiptHint}</p>
+            <p className="m-step-desc">
+              {activation ? c.publicCheckout.activation.receiptHint : c.publicCheckout.receiptHint}
+            </p>
             <div className="m-ref">
               <span>{c.publicCheckout.supportReference}</span>
               <strong>{publicReceipt.supportReference}</strong>
             </div>
+            {activation && (
+              <section className="m-activation" aria-labelledby="m-activation-title">
+                <h3 id="m-activation-title">{c.publicCheckout.activation.title}</h3>
+                <div className="m-activation-row">
+                  <strong className="m-activation-code" translate="no" aria-describedby="m-activation-private">
+                    {activation.code}
+                  </strong>
+                  <button className="m-activation-copy" type="button" onClick={() => void copyActivationCode()}>
+                    <Icon name="copy" size={15} />
+                    {c.publicCheckout.activation.copy}
+                  </button>
+                </div>
+                <p className="m-activation-status" role="status">
+                  {codeCopy === "copied"
+                    ? c.publicCheckout.activation.copied
+                    : codeCopy === "failed" ? c.publicCheckout.activation.copyFailed : ""}
+                </p>
+                {activation.expiresAt && (
+                  <p className="m-activation-expires">
+                    {c.publicCheckout.activation.expires(
+                      new Intl.DateTimeFormat(language === "es" ? "es-CO" : "en-US", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(activation.expiresAt),
+                    )}
+                  </p>
+                )}
+                <p id="m-activation-private" className="m-activation-private">
+                  <Icon name="lock" size={14} />
+                  {c.publicCheckout.activation.privateNote}
+                </p>
+                <p className="m-activation-manual">{c.publicCheckout.activation.manual}</p>
+                {activation.url && (
+                  <a
+                    className="button m-activation-continue"
+                    href={activation.url}
+                    rel="noreferrer"
+                    referrerPolicy="no-referrer"
+                  >
+                    {c.publicCheckout.activation.continueApp}
+                    <Icon name="arrow" size={17} />
+                  </a>
+                )}
+              </section>
+            )}
           </>
         )}
         {showPaidActivationDemo && paidReceipt && (
@@ -1132,7 +1194,8 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
         )}
         <div className="m-done-actions">
           <button
-            className="button"
+            // Con el enlace a la app, la acción principal es continuar en la app.
+            className={activation?.url ? "m-ghost" : "button"}
             type="button"
             onClick={() => navigate(ROUTES.home)}
           >
