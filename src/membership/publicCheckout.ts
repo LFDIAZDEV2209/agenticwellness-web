@@ -1,5 +1,6 @@
 import { isPaidWelcomePath } from "../router";
 import type { PlanId } from "./data";
+import { paidWelcomeNativeEnabled } from "./paidActivationDemo";
 
 // Checkout público de demostración. Siempre mismo origen (rutas relativas:
 // proxy de Vite en desarrollo, CloudFront en producción), sin cookies ni
@@ -87,6 +88,7 @@ const ACTIVATION_URL_KEYS = new Set(["paymentId", "token", "lang"]);
 // Solo el mismo origen de la página (el host canónico que sirve el checkout) y
 // una ruta de bienvenida asociada a la app; cualquier otra cosa no muestra botón.
 function trustedActivationUrl(value: unknown, paymentId: string): string | undefined {
+  if (!paidWelcomeNativeEnabled) return;
   if (typeof value !== "string" || value.length > 2048 || !URL.canParse(value)) return;
   const url = new URL(value);
   if (url.origin !== window.location.origin || url.username || url.password || url.search) return;
