@@ -14,15 +14,16 @@ export type LiveCheckoutResult =
   | { supportReference: string }
   | "recipientNotEnabled"
   | "rate"
-  | "changed"
+  | "inUse"
+  | "invalidAvailability"
   | "paymentError";
 
 export async function requestLivePaidWelcome(
   attempt: LiveCheckoutAttempt,
   proof: string | undefined,
   signal: AbortSignal,
-  // Solo el checkout público verificado lo envía, y solo a confirm-public.
-  verificationToken?: string,
+  // Solo el checkout público lo envía, y solo a confirm-public.
+  availabilityToken?: string,
 ): Promise<LiveCheckoutResult> {
   try {
     const path = proof ? "confirm" : "confirm-public";
@@ -36,12 +37,19 @@ export async function requestLivePaidWelcome(
         "Content-Type": "application/json",
         ...(proof ? { "X-Wellness-Checkout-Test": proof } : {}),
       },
-      body: JSON.stringify(!proof && verificationToken ? { ...attempt, verificationToken } : attempt),
+      body: JSON.stringify(!proof && availabilityToken ? { ...attempt, availabilityToken } : attempt),
       signal,
     });
     if (response.status === 429) return "rate";
-    // La membresía cambió entre la verificación y la confirmación: sin recibo.
-    if (response.status === 409 && !proof && verificationToken) return "changed";
+    if (!proof && availabilityToken) {
+      // El correo pasó a estar en uso entre la comprobación y la confirmación: sin recibo.
+      if (response.status === 409) return "inUse";
+      if (response.status === 400) {
+        // La comprobación venció o ya no corresponde: se vuelve a comprobar.
+        const error = await response.json().catch(() => null);
+        if (error?.code === "invalid_checkout_availability") return "invalidAvailability";
+      }
+    }
     if (response.status === 403) {
       const error = await response.json();
       return error?.code === "demo_recipient_not_enabled" ? "recipientNotEnabled" : "paymentError";

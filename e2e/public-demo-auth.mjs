@@ -23,7 +23,8 @@ const memberName = `Mariana Córdoba ${fixtureId.slice(0, 8)} de Prueba`;
 const partialName = `córdoba ${fixtureId.slice(0, 8)}`;
 const demoCardholderName = "Titular simulado distinto";
 const endpoint = "/api/auth/paid-activation/demo/confirm-public";
-const startPath = "/api/auth/paid-activation/demo/checkout/start";
+const availabilityPath = "/api/auth/paid-activation/demo/checkout/availability";
+const inUseMessage = "Este correo ya está en uso.";
 const trace = "/api/auth/erp/subscriptions";
 
 async function messages() {
@@ -37,33 +38,24 @@ async function fullMessages() {
   return Promise.all((await messages()).map(({ ID }) => fetch(`${inbox}/api/v1/message/${ID}`).then(r => r.json())));
 }
 
-const verificationLink = /\/(?:membresia|membership)#checkoutToken=([A-Za-z0-9._~-]+)/;
-
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ locale: "es-CO", reducedMotion: "reduce" });
   await context.route(url => url.origin !== web, route => route.abort());
-  let page = await context.newPage();
+  const page = await context.newPage();
   await page.goto(`${web}/membresia`);
   await page.locator(".m-summary").getByRole("button", { name: /^Continuar/ }).click();
-  // El pago simulado solo aparece después de verificar el correo.
-  await expect(page.locator("#m-card")).toHaveCount(0);
-  await page.locator("#m-verify-email").fill(email);
-  const started = page.waitForResponse(response => new URL(response.url()).pathname === startPath);
-  await page.getByRole("button", { name: "Enviar enlace de verificación" }).click();
-  assert.equal((await started).status(), 202, "Verification start is accepted generically");
-  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
-  let verificationToken;
-  await expect.poll(async () => {
-    for (const message of await fullMessages()) verificationToken ??= verificationLink.exec(message.Text)?.[1];
-    return Boolean(verificationToken);
-  }, { timeout: 25_000 }).toBe(true);
-  page = await context.newPage();
-  await page.goto(`${web}/membresia#checkoutToken=${verificationToken}`);
-  await expect(page).toHaveURL(`${web}/membresia`);
-  await page.locator(".m-summary").getByRole("button", { name: /^Continuar/ }).click();
-  await expect(page.locator("#m-email")).toHaveValue(email);
+  // Formulario original: nombre completo, correo y tarjeta en el mismo paso.
   await page.locator("#m-name").fill(memberName);
+  const checked = page.waitForResponse(response => new URL(response.url()).pathname === availabilityPath);
+  await page.locator("#m-email").fill(email);
+  await page.locator("#m-email").blur();
+  const availability = await checked;
+  assert.equal(availability.status(), 200, "Availability is checked inline against real Auth");
+  const { inUse, availabilityToken } = await availability.json();
+  assert.equal(inUse, false);
+  assert.ok(availabilityToken);
+  await expect(page.locator("#m-email-error")).toHaveText("");
   await page.locator("#m-card").fill("4242424242424242");
   await page.locator("#m-ccname").fill(demoCardholderName);
   await page.locator("#m-exp").fill("1234");
@@ -77,8 +69,8 @@ try {
   const receipt = await confirmed.json();
   assert.match(receipt.supportReference ?? "", /^AW-[0-9]{6,}$/, "The database assigns a stable support reference");
   assert.deepEqual(Object.keys(data).sort(),
-    ["checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial", "verificationToken"]);
-  assert.equal(data.verificationToken, verificationToken);
+    ["availabilityToken", "checkoutKey", "email", "language", "memberName", "paymentId", "plan", "trial"]);
+  assert.equal(data.availabilityToken, availabilityToken);
   assert.equal(data.memberName, memberName);
   assert.ok(!JSON.stringify(data).includes(demoCardholderName));
   await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
@@ -160,28 +152,26 @@ try {
   }
   console.log("Verified public checkout → PostgreSQL → exactly one initial Mailpit welcome email → authorized simulated ERP trace.");
 
-  const recoverPath = "/api/auth/paid-activation/demo/checkout/recover";
-  const verificationUrl = `${web}/membresia#checkoutToken=${verificationToken}`;
-  const recoveryPage = await context.newPage();
+  // Existente o pendiente: el mismo mensaje en línea y nunca un segundo pago.
+  const inUsePage = await context.newPage();
   let accidentalConfirms = 0;
-  recoveryPage.on("request", request => {
+  inUsePage.on("request", request => {
     if (new URL(request.url()).pathname === endpoint) accidentalConfirms++;
   });
-  await recoveryPage.goto(verificationUrl);
-  await expect(recoveryPage.getByRole("heading", { name: "Tu activación está pendiente" })).toBeVisible();
-  await expect(recoveryPage.locator("#m-card")).toHaveCount(0);
-  await expect.poll(() => Date.now(), { timeout: 10_000 }).toBeGreaterThan(Date.parse(detail.email.lastRequestedAt) + 5000);
-  const recoverPending = recoveryPage.waitForResponse(response => new URL(response.url()).pathname === recoverPath);
-  await recoveryPage.getByRole("button", { name: "Reenviar correo de activación" }).click();
-  assert.equal((await recoverPending).status(), 202);
-  let replacement;
-  await expect.poll(async () => {
-    replacement = (await welcome()).find(mail => mail.Text !== message.Text);
-    return Boolean(replacement);
-  }, { timeout: 25_000 }).toBe(true);
-  const replacementUrl = replacement.Text.split(/\s+/).find(part => part.startsWith(`${web}/activar-membresia#`));
-  assert.ok(replacementUrl && replacement.Text.includes(receipt.supportReference));
-  const invite = new URLSearchParams(new URL(replacementUrl).hash.slice(1));
+  const expectInUse = async () => {
+    await inUsePage.goto(`${web}/membresia`);
+    await inUsePage.locator(".m-summary").getByRole("button", { name: /^Continuar/ }).click();
+    await inUsePage.locator("#m-name").fill(memberName);
+    const recheck = inUsePage.waitForResponse(response => new URL(response.url()).pathname === availabilityPath);
+    await inUsePage.locator("#m-email").fill(email);
+    await inUsePage.locator("#m-email").blur();
+    assert.deepEqual(await (await recheck).json(), { inUse: true });
+    await expect(inUsePage.locator("#m-email-error")).toHaveText(inUseMessage);
+    await expect(inUsePage.getByRole("button", { name: "Confirmar pago simulado" })).toBeDisabled();
+  };
+  await expectInUse();
+  const invite = new URLSearchParams(new URL(
+    message.Text.split(/\s+/).find(part => part.startsWith(`${web}/activar-membresia#`))).hash.slice(1));
   assert.equal(invite.get("paymentId"), data.paymentId);
   const prepared = await context.request.post(web + "/api/auth/paid-activation/demo/app/prepare-account", {
     data: { paymentId: data.paymentId, token: invite.get("token") },
@@ -193,19 +183,12 @@ try {
   });
   assert.equal(signup.status(), 200);
 
-  await recoveryPage.goto(verificationUrl);
-  await expect(recoveryPage.getByRole("heading", { name: "Ya tienes una membresía activa" })).toBeVisible();
-  await expect(recoveryPage.locator("#m-card")).toHaveCount(0);
-  const recoverActive = recoveryPage.waitForResponse(response => new URL(response.url()).pathname === recoverPath);
-  await recoveryPage.getByRole("button", { name: "Enviarme instrucciones de acceso" }).click();
-  assert.equal((await recoverActive).status(), 202);
-  await expect.poll(async () => (await fullMessages()).some(mail => mail.Text.includes("No necesitas pagar de nuevo")),
-    { timeout: 25_000 }).toBe(true);
-  assert.equal(accidentalConfirms, 0, "Neither recovery branch initiates a simulated payment");
+  await expectInUse();
+  assert.equal(accidentalConfirms, 0, "An email in use never initiates a simulated payment");
   const after = await context.request.get(`${web}${trace}?q=${encodeURIComponent(email)}`, { headers });
   assert.equal(after.status(), 200);
-  assert.equal((await after.json()).total, 1, "Recovery reuses the original subscription");
-  console.log("Verified pending and active recovery from the web with real Auth and SMTP, without a second payment.");
+  assert.equal((await after.json()).total, 1, "No second subscription is created");
+  console.log("Verified pending and existing account show the same inline in-use message with real Auth, without a second payment.");
 } finally {
   await browser.close();
 }
