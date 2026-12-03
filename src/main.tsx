@@ -1,9 +1,11 @@
-import { StrictMode, Suspense, lazy } from "react";
+import { StrictMode, Suspense, lazy, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { LandingPage } from "./landing/LandingPage";
 import { PreferencesProvider } from "./i18n/Preferences";
 import { paidActivationDemoConfigured, paidWelcomeNativeEnabled } from "./membership/paidActivationDemo";
-import { isPaidWelcomePath, ROUTES, usePathname } from "./router";
+import { PUBLIC_CHECKOUT } from "./membership/publicCheckout";
+import type { CheckoutTokenArrival } from "./membership/MembershipPage";
+import { isMembershipPath, isPaidWelcomePath, ROUTES, usePathname } from "./router";
 import "./styles/index.css";
 // Orden de hojas heredado: programs.css va después de index.css.
 import "./styles/programs.css";
@@ -44,8 +46,44 @@ const PatientChannelPage = lazy(() =>
   })),
 );
 
-function Router() {
+// Enlace de verificación del checkout público: el token opaco sale de la URL
+// antes de montar la página y solo se conserva en memoria.
+function takeCheckoutToken(): CheckoutTokenArrival | undefined {
+  const { pathname, search, hash } = window.location;
+  if (!isMembershipPath(pathname) || !hash.startsWith("#checkoutToken=")) return;
+  window.history.replaceState(window.history.state, "", pathname + search);
+  return { value: /^#checkoutToken=([A-Za-z0-9._~-]{16,1024})$/.exec(hash)?.[1] ?? null };
+}
+
+// En el build público la verificación de correo siempre manda: un fragmento de
+// clave privada (#checkout-test, enlace viejo, pestaña reutilizada o
+// navegación SPA) se quita de la URL y se descarta sin llegar a ninguna página.
+function discardPrivateCheckoutKey(): void {
+  const { pathname, search, hash } = window.location;
+  if (!PUBLIC_CHECKOUT || !isMembershipPath(pathname) || !hash.startsWith("#checkout-test=")) return;
+  window.history.replaceState(window.history.state, "", pathname + search);
+}
+
+function Router({ initialCheckoutToken }: { initialCheckoutToken?: CheckoutTokenArrival }) {
   const pathname = usePathname();
+  const [checkoutToken, setCheckoutToken] = useState(initialCheckoutToken);
+  useEffect(() => {
+    if (!isMembershipPath(pathname)) setCheckoutToken(undefined);
+  }, [pathname]);
+  useEffect(() => {
+    // Pegar el enlace en una pestaña que ya está en membresía no recarga la web.
+    const syncFragment = () => {
+      discardPrivateCheckoutKey();
+      const arrival = takeCheckoutToken();
+      if (arrival) setCheckoutToken(arrival);
+    };
+    window.addEventListener("hashchange", syncFragment);
+    window.addEventListener("popstate", syncFragment);
+    return () => {
+      window.removeEventListener("hashchange", syncFragment);
+      window.removeEventListener("popstate", syncFragment);
+    };
+  }, []);
   if (isPaidWelcomePath(pathname)) {
     const WelcomePage = PaidWelcomeFallbackPage || ActivateMembershipPage;
     if (WelcomePage) {
@@ -66,10 +104,10 @@ function Router() {
       </Suspense>
     );
   }
-  if (pathname === ROUTES.membership) {
+  if (isMembershipPath(pathname)) {
     return (
       <Suspense fallback={null}>
-        <MembershipPage />
+        <MembershipPage checkoutToken={checkoutToken} />
       </Suspense>
     );
   }
@@ -94,10 +132,13 @@ if (paidWelcomeNativeEnabled && isPaidWelcomePath(window.location.pathname)) {
   document.head.append(referrer);
 }
 
+discardPrivateCheckoutKey();
+const initialCheckoutToken = takeCheckoutToken();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PreferencesProvider>
-      <Router />
+      <Router initialCheckoutToken={initialCheckoutToken} />
     </PreferencesProvider>
   </StrictMode>,
 );
