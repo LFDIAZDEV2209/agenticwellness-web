@@ -297,22 +297,101 @@
 .aw-presence[data-size="hero"] {
   --presence-size: 120px;
 }
-.aw-presence img {
+.aw-presence-inner {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.aw-presence-base,
+.aw-presence-layers,
+.aw-presence-layers img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.aw-presence[data-state="listening"]::before {
-  content: "";
-  position: absolute;
-  inset: 14%;
-  z-index: -1;
-  border: 1px solid var(--violet);
-  border-radius: 50%;
+.aw-presence-base {
+  transition: opacity 0.2s linear;
 }
-.aw-presence[data-state="thinking"] img {
-  opacity: 0.78;
+.aw-presence-base[data-hidden] {
+  opacity: 0;
+}
+.aw-presence-layers {
+  opacity: 0;
+}
+.aw-presence-layers[data-ready] {
+  opacity: 1;
+}
+.aw-presence-layers [data-layer^="eyes-"] {
+  opacity: 0;
+}
+.aw-presence-layers [data-layer="eyes-open"] {
+  opacity: 1;
+}
+.aw-presence[data-state="thinking"] [data-layer="eyes-gaze"] {
+  opacity: 1;
+}
+.aw-presence[data-state="thinking"] [data-layer="eyes-open"] {
+  opacity: 0;
+}
+.aw-presence[data-state="thinking"] .aw-presence-inner {
+  filter: brightness(0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aw-presence-inner {
+    animation: aw-orb-float 7s ease-in-out infinite;
+  }
+  .aw-presence-layers [data-layer^="eyes-"] {
+    transition: opacity 80ms linear;
+  }
+  .aw-presence[data-blink] [data-layer="eyes-open"] {
+    animation: aw-orb-blink-open 170ms steps(1) both;
+  }
+  .aw-presence[data-blink] [data-layer="eyes-half"] {
+    animation: aw-orb-blink-half 170ms steps(1) both;
+  }
+  .aw-presence[data-blink] [data-layer="eyes-closed"] {
+    animation: aw-orb-blink-closed 170ms steps(1) both;
+  }
+}
+
+@keyframes aw-orb-float {
+  50% {
+    translate: 0 -3%;
+  }
+}
+@keyframes aw-orb-blink-open {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  80% {
+    opacity: 0;
+  }
+}
+@keyframes aw-orb-blink-half {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes aw-orb-blink-closed {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
 }
 
 /* Hero */
@@ -1265,12 +1344,6 @@
     transform: translateY(8px);
   }
 }
-@keyframes aw-listening {
-  50% {
-    opacity: 0.4;
-    transform: scale(1.1);
-  }
-}
 @keyframes aw-dot {
   0%,
   80%,
@@ -1312,9 +1385,6 @@
   }
   .aw-hero-agent {
     animation: aw-presence-enter 360ms var(--ease) 160ms both;
-  }
-  .aw-presence[data-state="listening"]::before {
-    animation: aw-listening 1.8s ease-in-out 2;
   }
   .aw-msg-user:not([data-pending]),
   .aw-msg-row:not([data-pending]) .aw-msg-agent,
