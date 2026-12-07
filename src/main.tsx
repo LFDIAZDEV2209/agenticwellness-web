@@ -1,9 +1,11 @@
-import { StrictMode, Suspense, lazy, useEffect, useState } from "react";
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { isPaidWelcomePath } from "./account/paidWelcomePaths";
+import { takeResetLink } from "./account/resetLink";
+import type { ResetLinkArrival } from "./account/resetLink";
 import { LandingPage } from "./landing/LandingPage";
 import { PreferencesProvider } from "./i18n/Preferences";
-import { ROUTES, isMembershipPath, usePathname } from "./router";
+import { ROUTES, isMembershipPath, isResetPasswordPath, usePathname } from "./router";
 import type { CheckoutTokenArrival } from "./membership/MembershipPage";
 import "./styles/index.css";
 // Orden de hojas heredado: programs.css va después de index.css.
@@ -16,6 +18,11 @@ import "./styles/brand.css";
 const DeleteAccountPage = lazy(() =>
   import("./account/DeleteAccountPage").then((m) => ({
     default: m.DeleteAccountPage,
+  })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("./account/ResetPasswordPage").then((m) => ({
+    default: m.ResetPasswordPage,
   })),
 );
 // La membresía es un micro-frontend igual: chunk y CSS independientes.
@@ -63,17 +70,31 @@ function takeCheckoutToken(): CheckoutTokenArrival | undefined {
 function Router({
   initialCheckoutTest,
   initialCheckoutToken,
+  initialResetLink,
 }: {
   initialCheckoutTest?: string;
   initialCheckoutToken?: CheckoutTokenArrival;
+  initialResetLink?: ResetLinkArrival;
 }) {
   const pathname = usePathname();
   const [checkoutTest, setCheckoutTest] = useState(initialCheckoutTest);
   const [checkoutToken, setCheckoutToken] = useState(initialCheckoutToken);
+  // Cada enlace nuevo vuelve a montar la página con su propio estado.
+  const [resetLink, setResetLink] = useState(() => ({
+    arrival: initialResetLink ?? { link: null, language: null },
+    id: 0,
+  }));
+  // El token del enlace no sobrevive a su uso ni a la salida de la ruta.
+  const dropResetLink = useCallback(() => {
+    setResetLink((current) => current.arrival.link
+      ? { ...current, arrival: { ...current.arrival, link: null } }
+      : current);
+  }, []);
   useEffect(() => {
     if (pathname !== ROUTES.membership) setCheckoutTest(undefined);
     if (!isMembershipPath(pathname)) setCheckoutToken(undefined);
-  }, [pathname]);
+    if (!isResetPasswordPath(pathname)) dropResetLink();
+  }, [pathname, dropResetLink]);
   useEffect(() => {
     // Pegar el enlace en una pestaña que ya está en membresía no recarga la web.
     const syncFragment = () => {
@@ -81,6 +102,9 @@ function Router({
       if (arrival) setCheckoutToken(arrival);
       const proof = takeCheckoutTest();
       if (proof !== undefined) setCheckoutTest(proof ?? undefined);
+      // Un enlace pegado en una pestaña abierta en la ruta llega por hashchange.
+      const reset = window.location.hash ? takeResetLink() : undefined;
+      if (reset) setResetLink(({ id }) => ({ arrival: reset, id: id + 1 }));
     };
     window.addEventListener("hashchange", syncFragment);
     window.addEventListener("popstate", syncFragment);
@@ -93,6 +117,13 @@ function Router({
     return (
       <Suspense fallback={null}>
         <PaidWelcomeFallbackPage />
+      </Suspense>
+    );
+  }
+  if (isResetPasswordPath(pathname)) {
+    return (
+      <Suspense fallback={null}>
+        <ResetPasswordPage key={resetLink.id} arrival={resetLink.arrival} onDiscard={dropResetLink} />
       </Suspense>
     );
   }
@@ -124,10 +155,17 @@ function Router({
   return <LandingPage />;
 }
 
+// Antes de montar nada: el enlace de recuperación sale de la URL al instante.
+const initialResetLink = takeResetLink();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PreferencesProvider>
-      <Router initialCheckoutToken={takeCheckoutToken()} initialCheckoutTest={takeCheckoutTest() ?? undefined} />
+      <Router
+        initialCheckoutToken={takeCheckoutToken()}
+        initialCheckoutTest={takeCheckoutTest() ?? undefined}
+        initialResetLink={initialResetLink}
+      />
     </PreferencesProvider>
   </StrictMode>,
 );

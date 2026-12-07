@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 export const ROUTES = {
   home: "/",
   deleteAccount: "/eliminar-cuenta",
+  /** Destino fijo del correo de recuperación (Auth `Email:PasswordResetUrl`). */
+  resetPassword: "/recuperar-cuenta",
+  resetPasswordEn: "/recover-account",
   membership: "/membresia",
   /** Alias en inglés: los enlaces de verificación en inglés abren aquí. */
   membershipEn: "/membership",
@@ -17,6 +20,10 @@ function normalize(pathname: string): string {
 
 export function isMembershipPath(path: string): boolean {
   return path === ROUTES.membership || path === ROUTES.membershipEn;
+}
+
+export function isResetPasswordPath(path: string): boolean {
+  return path === ROUTES.resetPassword || path === ROUTES.resetPasswordEn;
 }
 
 export function usePathname(): string {

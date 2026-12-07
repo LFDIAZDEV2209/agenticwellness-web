@@ -84,6 +84,18 @@ Antes de abrir PR:
 4. Si cambia el hero o las imágenes, medir LCP/CLS en build servido con compresión equivalente a
    producción y conservar la evidencia.
 
+### Recuperación de contraseña
+
+`/recuperar-cuenta` (alias `/recover-account`) recibe el enlace de Auth con `userId`, `token` y
+`lang` en el fragmento. `main.tsx` lo retira de la URL antes de montar React y la página lo
+conserva solo en memoria hasta enviarlo a `POST /api/auth/account/password-reset/confirm` del
+mismo origen. La página no usa cookies, `Referer`, almacenamiento ni consola. Prueba con Auth
+simulado y sin cuentas reales:
+
+```sh
+COP_PLAYWRIGHT_APP_DIR=<directorio con playwright instalado> node e2e/password-reset.mjs
+```
+
 ## Despliegue
 
 Los cambios llegan por **PR a `main`**, nunca por push directo. El workflow
