@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -535,10 +535,13 @@ try {
       await expect(page).toHaveURL(base + "/activar-membresia");
       assert.deepEqual(mutations, []);
       assert.deepEqual(external, []);
-      for (const file of ["apple-app-site-association", "assetlinks.json"]) {
-        const response = await page.request.get(base + "/.well-known/" + file);
-        assert.doesNotMatch(response.headers()["content-type"] ?? "", /application\/json/);
-      }
+      const associationPath = "/.well-known/apple-app-site-association";
+      const iosAssociation = await page.request.get(base + associationPath);
+      assert.ok(iosAssociation.ok());
+      assert.deepEqual(await iosAssociation.json(),
+        JSON.parse(readFileSync(path.join(root, "public" + associationPath), "utf8")));
+      const androidAssociation = await page.request.get(base + "/.well-known/assetlinks.json");
+      assert.doesNotMatch(androidAssociation.headers()["content-type"] ?? "", /application\/json/);
     }));
 
   for (const [name, device, destination, route] of [
