@@ -5,7 +5,9 @@
         "appIDs": ["XZSSM34MU6.com.coppadresd.mobile"],
         "components": [
           { "/": "/activar-membresia" },
-          { "/": "/activate-membership" }
+          { "/": "/activate-membership" },
+          { "/": "/recuperar-cuenta" },
+          { "/": "/recover-account" }
         ]
       }
     ]

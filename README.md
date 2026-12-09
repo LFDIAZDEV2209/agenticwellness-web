@@ -96,6 +96,16 @@ simulado y sin cuentas reales:
 COP_PLAYWRIGHT_APP_DIR=<directorio con playwright instalado> node e2e/password-reset.mjs
 ```
 
+Auth usa `https://www.agenticwellness.ai/recuperar-cuenta` como destino del correo.
+iOS puede abrir el enlace en una versión de la app que incluya
+`applinks:www.agenticwellness.ai` y admita las rutas de recuperación. Las
+versiones sin esa asociación y los dispositivos sin la app mantienen el
+formulario web. La asociación iOS contiene únicamente las dos rutas de
+recuperación y las dos de activación de membresía. Verifica el contrato con
+`node scripts/check-ios-association.mjs`. Después del despliegue, comprueba
+que el CDN de Apple publica ambas rutas de recuperación para
+`www.agenticwellness.ai` antes de probar en el iPhone con la versión actualizada.
+
 ## Despliegue
 
 Los cambios llegan por **PR a `main`**, nunca por push directo. El workflow

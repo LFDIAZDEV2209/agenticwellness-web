@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
+import { RESET_PASSWORD_PATHS } from "./account/resetPasswordPaths";
 
 /** Rutas de la web. Sin dependencias: History API + `popstate`. */
 export const ROUTES = {
   home: "/",
   deleteAccount: "/eliminar-cuenta",
   /** Destino fijo del correo de recuperación (Auth `Email:PasswordResetUrl`). */
-  resetPassword: "/recuperar-cuenta",
-  resetPasswordEn: "/recover-account",
+  resetPassword: RESET_PASSWORD_PATHS.es,
+  resetPasswordEn: RESET_PASSWORD_PATHS.en,
   membership: "/membresia",
   /** Alias en inglés: los enlaces de verificación en inglés abren aquí. */
   membershipEn: "/membership",
