@@ -1,6 +1,6 @@
 name: Deploy Web
 
-# Despliegue de la web pública (www.agenticwellness.ai).
+# Despliegue de la web pública (vita.agenticwellness.ai).
 # S3 `agenticwellness-web-prod` + CloudFront `E1ZP9OC19HM5K4`.
 # OIDC: rol AWS `cooppadresd-gha-web` (trust solo a main de este repo).
 on:
@@ -134,5 +134,5 @@ jobs:
 
       - name: Verificar producción
         run: |
-          curl -sS -o /dev/null -w "www.agenticwellness.ai -> %{http_code}\n" \
-            -H "Cache-Control: no-cache" https://www.agenticwellness.ai/
+          curl -sS -o /dev/null -w "vita.agenticwellness.ai -> %{http_code}\n" \
+            -H "Cache-Control: no-cache" https://vita.agenticwellness.ai/

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://agenticwellness.ai/sitemap.xml
+Sitemap: https://vita.agenticwellness.ai/sitemap.xml

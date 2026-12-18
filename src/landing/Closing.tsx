@@ -111,7 +111,7 @@ export function Footer({ c }: { c: Content }) {
     <footer className="aw-footer">
       <div className="aw-footer-grid">
         <div>
-          <a className="aw-logo" href="#top">
+          <a className="aw-logo" href="#top" aria-label="Agentic Wellness AI">
             <BrandMark className="aw-logo-mark" />
             <span>
               Agentic Wellness <b>AI</b>

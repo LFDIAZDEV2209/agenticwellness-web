@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /** Origen canónico de la web pública (apex; `www` es un alias). */
-export const SITE_ORIGIN = "https://agenticwellness.ai";
+export const SITE_ORIGIN = "https://vita.agenticwellness.ai";
 
 export interface PageMeta {
   title: string;

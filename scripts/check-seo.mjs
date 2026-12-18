@@ -9,7 +9,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ORIGIN = "https://agenticwellness.ai";
+const ORIGIN = "https://vita.agenticwellness.ai";
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 const LEGACY = /coppadresd/i;
 // Excepción estrecha y temporal: buzón de contacto operativo actual hasta migrar

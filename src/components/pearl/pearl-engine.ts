@@ -42,6 +42,8 @@ export interface PearlEngineOptions extends PearlEngineState {
   readers: () => PearlReaders;
   /** Asomos espontáneos en reposo (Inicio). Viven en el tiempo del modelo: sin bucle no hay asomo. */
   ambient?: boolean;
+  /** WEB: tope de densidad de píxeles (por defecto MAX_DPR). */
+  maxDpr?: number;
   onFailure: () => void;
 }
 
@@ -159,7 +161,7 @@ export function createPearlEngine(options: PearlEngineOptions): PearlEngine {
     const w = Math.round(rect.width);
     const h = Math.round(rect.height);
     if (!w || !h) return;
-    const nextDpr = Math.min(globalThis.devicePixelRatio || 1, MAX_DPR);
+    const nextDpr = Math.min(globalThis.devicePixelRatio || 1, options.maxDpr ?? MAX_DPR);
     if (w === W && h === H && nextDpr === dpr) return;
     W = w;
     H = h;
