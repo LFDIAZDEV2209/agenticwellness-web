@@ -7,13 +7,30 @@ import { usePageMeta } from "../seo/usePageMeta";
 import { whatsappUrl } from "../config/contact";
 import { Icon } from "../components/Icon";
 import { BrandMark } from "../components/BrandMark";
+import { LivePearl } from "../components/pearl/LivePearl";
+import type { LivePearlHandle } from "../components/pearl/LivePearl";
 import { CHECKOUT_URL, PLANS, selectionReference, totalsOf, usd } from "./data";
 import type { PlanId } from "./data";
 import { membershipContent } from "./content";
 import { requestLivePaidWelcome } from "./livePaidWelcome";
-import type { LiveCheckoutAttempt, LiveCheckoutResult } from "./livePaidWelcome";
+import type {
+  LiveCheckoutAttempt,
+  LiveCheckoutResult,
+} from "./livePaidWelcome";
 import { checkCheckoutEmail } from "./publicCheckout";
 import "../styles/membership.css";
+import "../styles/membership-nacar.css";
+
+/** Perla de la confirmación: celebra una vez al aparecer. */
+function CelebratingPearl() {
+  const pearl = useRef<LivePearlHandle>(null);
+  useEffect(() => {
+    // El motor llega en diferido: se espera un instante antes de celebrar.
+    const id = window.setTimeout(() => pearl.current?.celebrate(), 700);
+    return () => window.clearTimeout(id);
+  }, []);
+  return <LivePearl ref={pearl} expression="hello" />;
+}
 
 /* ------------------------------------------------------------------ */
 /* Utilidades                                                          */
@@ -114,10 +131,16 @@ export type CheckoutTokenArrival = { value: string | null };
  */
 type Availability =
   | { kind: "idle" }
-  | { kind: "checking" | "inUse" | "invalid" | "notEnabled" | "retry"; email: string }
+  | {
+      kind: "checking" | "inUse" | "invalid" | "notEnabled" | "retry";
+      email: string;
+    }
   | { kind: "available"; email: string; token: string };
 
-type WelcomeError = Exclude<Extract<LiveCheckoutResult, string>, "inUse" | "invalidAvailability">;
+type WelcomeError = Exclude<
+  Extract<LiveCheckoutResult, string>,
+  "inUse" | "invalidAvailability"
+>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -183,7 +206,9 @@ export function MembershipPage({
   const liveAttempt = useRef<LiveCheckoutAttempt | null>(null);
   const liveRequest = useRef<AbortController | null>(null);
   // Checkout público: token de disponibilidad solo en memoria.
-  const [availability, setAvailability] = useState<Availability>({ kind: "idle" });
+  const [availability, setAvailability] = useState<Availability>({
+    kind: "idle",
+  });
   const [emailBlurError, setEmailBlurError] = useState(false);
   const availabilityRequest = useRef<AbortController | null>(null);
   const availabilityTimer = useRef<number | undefined>(undefined);
@@ -202,7 +227,11 @@ export function MembershipPage({
   const totals = totalsOf({ plan });
   const dueToday = useCountUp(totals.dueToday);
 
-  usePageMeta({ title: c.metaTitle, description: c.metaDescription, path: ROUTES.membership });
+  usePageMeta({
+    title: c.metaTitle,
+    description: c.metaDescription,
+    path: ROUTES.membership,
+  });
 
   // Al cambiar de paso se vuelve al inicio y se anuncia el título del paso.
   useEffect(() => {
@@ -224,7 +253,9 @@ export function MembershipPage({
       setBarVisible(false);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setBarVisible(!entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) =>
+      setBarVisible(!entry.isIntersecting),
+    );
     observer.observe(target);
     return () => observer.disconnect();
   }, [step]);
@@ -342,12 +373,19 @@ export function MembershipPage({
   const publicEmail = form.email.trim();
   // Solo cuenta la comprobación del correo que está escrito ahora mismo.
   const current =
-    publicCheckout && availability.kind !== "idle" && availability.email === publicEmail ? availability : null;
+    publicCheckout &&
+    availability.kind !== "idle" &&
+    availability.email === publicEmail
+      ? availability
+      : null;
   const availableToken = current?.kind === "available" ? current.token : null;
   const emailInUse = current?.kind === "inUse";
   const emailNotEnabled = current?.kind === "notEnabled";
   // Al salir del campo (o si Auth lo rechaza) el formato se marca enseguida.
-  const emailInvalid = publicCheckout && publicEmail !== "" && ((emailBlurError && !emailOk) || current?.kind === "invalid");
+  const emailInvalid =
+    publicCheckout &&
+    publicEmail !== "" &&
+    ((emailBlurError && !emailOk) || current?.kind === "invalid");
   const emailFormatError = (showErrors && !emailOk) || emailInvalid;
   const emailHasError = emailFormatError || emailInUse || emailNotEnabled;
 
@@ -364,7 +402,10 @@ export function MembershipPage({
     const controller = new AbortController();
     availabilityRequest.current = controller;
     setAvailability({ kind: "checking", email });
-    const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const timeout = window.setTimeout(
+      () => controller.abort(),
+      REQUEST_TIMEOUT_MS,
+    );
     const result = await checkCheckoutEmail(email, controller.signal);
     window.clearTimeout(timeout);
     if (availabilityRequest.current !== controller) return;
@@ -372,13 +413,22 @@ export function MembershipPage({
     if (result === "rate" || result === "error") {
       // Límite de frecuencia, red o tiempo agotado: se reintenta solo, sin pagar.
       setAvailability({ kind: "retry", email });
-      availabilityTimer.current = window.setTimeout(() => void checkAvailability(email), AVAILABILITY_RETRY_MS);
+      availabilityTimer.current = window.setTimeout(
+        () => void checkAvailability(email),
+        AVAILABILITY_RETRY_MS,
+      );
       return;
     }
     if (result === "invalid") setAvailability({ kind: "invalid", email });
-    else if (result === "recipientNotEnabled") setAvailability({ kind: "notEnabled", email });
+    else if (result === "recipientNotEnabled")
+      setAvailability({ kind: "notEnabled", email });
     else if (result.inUse) setAvailability({ kind: "inUse", email });
-    else setAvailability({ kind: "available", email, token: result.availabilityToken });
+    else
+      setAvailability({
+        kind: "available",
+        email,
+        token: result.availabilityToken,
+      });
   };
 
   const onEmailChange = (value: string) => {
@@ -392,7 +442,10 @@ export function MembershipPage({
     cancelAvailability();
     setAvailability({ kind: "idle" });
     if (EMAIL_PATTERN.test(email)) {
-      availabilityTimer.current = window.setTimeout(() => void checkAvailability(email), AVAILABILITY_DEBOUNCE_MS);
+      availabilityTimer.current = window.setTimeout(
+        () => void checkAvailability(email),
+        AVAILABILITY_DEBOUNCE_MS,
+      );
     }
   };
 
@@ -419,22 +472,30 @@ export function MembershipPage({
     const memberName = form.name.trim();
     const previous = liveAttempt.current;
     // Repetir exactamente el mismo intento si se perdió la respuesta.
-    const attempt: LiveCheckoutAttempt = previous?.email === email && previous.memberName === memberName && previous.plan === plan
-      ? previous
-      : {
-          paymentId: crypto.randomUUID(),
-          plan,
-          email,
-          memberName,
-          language,
-          trial: false,
-          checkoutKey: crypto.randomUUID(),
-        };
+    const attempt: LiveCheckoutAttempt =
+      previous?.email === email &&
+      previous.memberName === memberName &&
+      previous.plan === plan
+        ? previous
+        : {
+            paymentId: crypto.randomUUID(),
+            plan,
+            email,
+            memberName,
+            language,
+            trial: false,
+            checkoutKey: crypto.randomUUID(),
+          };
     liveAttempt.current = attempt;
     const controller = new AbortController();
     liveRequest.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
-    const result = await requestLivePaidWelcome(attempt, proof, controller.signal, token);
+    const result = await requestLivePaidWelcome(
+      attempt,
+      proof,
+      controller.signal,
+      token,
+    );
     window.clearTimeout(timeout);
     if (liveRequest.current !== controller) return;
     liveRequest.current = null;
@@ -534,7 +595,9 @@ export function MembershipPage({
                 <span className="m-step-dot">
                   {i < current ? <Icon name="check" size={13} /> : i + 1}
                 </span>
-                <span>{liveTest && i === 1 ? c.liveWelcome.checkoutTitle : label}</span>
+                <span>
+                  {liveTest && i === 1 ? c.liveWelcome.checkoutTitle : label}
+                </span>
               </span>
             )}
           </li>
@@ -667,7 +730,12 @@ export function MembershipPage({
   const checkoutStep = (
     <div className="m-step" key="checkout">
       <form className="m-card m-checkout" onSubmit={onPay} noValidate>
-        <button type="button" className="m-back" onClick={goBack} disabled={!!liveTest && paying}>
+        <button
+          type="button"
+          className="m-back"
+          onClick={goBack}
+          disabled={!!liveTest && paying}
+        >
           {c.checkout.back}
           <Icon name="chevron" size={16} />
         </button>
@@ -678,7 +746,9 @@ export function MembershipPage({
         <h2 id="m-step-heading" tabIndex={-1}>
           {liveTest ? c.liveWelcome.checkoutTitle : c.checkout.title}
         </h2>
-        <p className="m-step-desc">{liveTest ? c.liveWelcome.description : c.checkout.description}</p>
+        <p className="m-step-desc">
+          {liveTest ? c.liveWelcome.description : c.checkout.description}
+        </p>
 
         <fieldset className="m-fieldset" disabled={!!liveTest && paying}>
           <legend>{c.checkout.contactTitle}</legend>
@@ -734,7 +804,10 @@ export function MembershipPage({
           </div>
         </fieldset>
 
-        <fieldset className="m-fieldset is-card" disabled={!!liveTest && paying}>
+        <fieldset
+          className="m-fieldset is-card"
+          disabled={!!liveTest && paying}
+        >
           <legend>
             <Icon name="card" size={17} />
             {c.checkout.cardTitle}
@@ -837,16 +910,24 @@ export function MembershipPage({
           className="button m-cta aw-action"
           type="submit"
           aria-busy={paying || undefined}
-          disabled={(!!liveTest && paying) || (publicCheckout && !availableToken)}
+          disabled={
+            (!!liveTest && paying) || (publicCheckout && !availableToken)
+          }
         >
           {paying ? (
             <span className="aw-action-spinner" aria-hidden="true" />
           ) : (
             <Icon name="lock" size={16} />
           )}
-          {liveTest ? c.liveWelcome.confirm : c.checkout.pay + " " + usd(totals.dueToday)}
+          {liveTest
+            ? c.liveWelcome.confirm
+            : c.checkout.pay + " " + usd(totals.dueToday)}
         </button>
-        {welcomeError && <p className="m-error" role="alert">{c.liveWelcome[welcomeError]}</p>}
+        {welcomeError && (
+          <p className="m-error" role="alert">
+            {c.liveWelcome[welcomeError]}
+          </p>
+        )}
         <p className="m-secure">
           <Icon name="lock" size={14} />
           {liveTest ? c.liveWelcome.secureNote : c.checkout.secureNote}
@@ -866,7 +947,9 @@ export function MembershipPage({
   const processingStep = (
     <div className="m-step" key="processing">
       <div className="m-card m-processing" aria-live="polite">
-        <span className="m-spinner" aria-hidden="true" />
+        <span className="m-pearl-slot" aria-hidden="true">
+          <LivePearl expression="thinking" />
+        </span>
         <p className="m-step-eyebrow">{c.checkout.eyebrow}</p>
         <h2>{c.processing.title}</h2>
         <div
@@ -897,19 +980,23 @@ export function MembershipPage({
   const doneStep = (
     <div className="m-step" key="done">
       <div className="m-card m-done">
-        <span className="m-done-check" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor">
-            <circle cx="32" cy="32" r="30" strokeWidth="3" />
-            <path d="M20 33.5 28.5 42 45 24" strokeWidth="4" />
-          </svg>
+        <span className="m-pearl-slot m-pearl-done" aria-hidden="true">
+          <CelebratingPearl />
+          <span className="m-done-badge">
+            <Icon name="check" size={16} />
+          </span>
         </span>
         <p className="m-step-eyebrow">{c.done.eyebrow}</p>
         <h2 id="m-step-heading" tabIndex={-1}>
           {liveTest ? c.liveWelcome.receiptTitle : c.done.title}
         </h2>
-        <p className="m-step-desc">{liveTest ? c.liveWelcome.receiptHint : c.done.description}</p>
+        <p className="m-step-desc">
+          {liveTest ? c.liveWelcome.receiptHint : c.done.description}
+        </p>
         <div className="m-ref">
-          <span>{liveTest ? c.liveWelcome.supportReference : c.done.reference}</span>
+          <span>
+            {liveTest ? c.liveWelcome.supportReference : c.done.reference}
+          </span>
           <strong>{orderRef}</strong>
         </div>
         {!liveTest && (
@@ -957,7 +1044,9 @@ export function MembershipPage({
             <Icon name="diagonal" size={15} />
           </a>
         </div>
-        <p className="m-demo-note">{liveTest ? c.processing.note : c.done.disclaimer}</p>
+        <p className="m-demo-note">
+          {liveTest ? c.processing.note : c.done.disclaimer}
+        </p>
       </div>
     </div>
   );
@@ -977,6 +1066,11 @@ export function MembershipPage({
 
   return (
     <div className="m-page">
+      <div className="m-aurora" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <a className="skip-link" href="#main">
         {language === "en" ? "Skip to content" : "Saltar al contenido"}
       </a>
@@ -1031,25 +1125,30 @@ export function MembershipPage({
       </header>
 
       <main id="main" className="container m-main">
-        <div className="m-hero">
-          <p className="eyebrow">
-            <span />
-            {c.eyebrow}
-          </p>
-          <h1>
-            {c.hero.title[0]}
-            {"\n"}
-            {c.hero.title[1]}
-          </h1>
-          <p className="m-hero-desc">{c.hero.description}</p>
-          <ul className="m-facts">
-            {c.hero.facts.map((fact) => (
-              <li key={fact}>
-                <Icon name="check" size={14} />
-                {fact}
-              </li>
-            ))}
-          </ul>
+        <div className="m-hero-wrap">
+          <div className="m-hero">
+            <p className="eyebrow">
+              <span />
+              {c.eyebrow}
+            </p>
+            <h1>
+              {c.hero.title[0]}
+              {"\n"}
+              {c.hero.title[1]}
+            </h1>
+            <p className="m-hero-desc">{c.hero.description}</p>
+            <ul className="m-facts">
+              {c.hero.facts.map((fact) => (
+                <li key={fact}>
+                  <Icon name="check" size={14} />
+                  {fact}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="m-hero-pearl" aria-hidden="true">
+            <LivePearl expression="hello" followPointer greetOnMount />
+          </div>
         </div>
         {stepper}
         <div className={bodyWidth}>
@@ -1061,9 +1160,15 @@ export function MembershipPage({
           <div className="m-mobile-bar" data-visible={barVisible || undefined}>
             <p className="m-mobile-bar-total">
               <strong>{usd(totals.dueToday)}</strong>
-              <small>{plan === "annual" ? c.summary.dueAnnual : c.summary.dueMonthly}</small>
+              <small>
+                {plan === "annual" ? c.summary.dueAnnual : c.summary.dueMonthly}
+              </small>
             </p>
-            <button className="button m-cta aw-action" type="button" onClick={goCheckout}>
+            <button
+              className="button m-cta aw-action"
+              type="button"
+              onClick={goCheckout}
+            >
               <Icon name="cart" size={18} />
               {liveTest ? c.liveWelcome.continue : c.summary.continue}
             </button>

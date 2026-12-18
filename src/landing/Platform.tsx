@@ -137,45 +137,48 @@ export function Platform({ c }: { c: Content }) {
           title={it.adherence.title}
           text={it.adherence.text}
         >
-          <div
-            className="aw-ring"
-            role="img"
-            aria-label={`${done} / ${total} ${it.adherence.ring}`}
-          >
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <defs>
-                <linearGradient id="aw-ring-grad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#8b7cf6" />
-                  <stop offset="55%" stopColor="#5b8def" />
-                  <stop offset="100%" stopColor="#2fc6a8" />
-                </linearGradient>
-              </defs>
-              <circle className="aw-ring-track" cx="60" cy="60" r="52" />
-              <m.circle
-                className="aw-ring-value"
-                cx="60"
-                cy="60"
-                r="52"
-                strokeDasharray={circumference}
-                initial={{ strokeDashoffset: circumference }}
-                whileInView={{
-                  strokeDashoffset: circumference * (1 - done / total),
-                }}
-                viewport={{ once: true, amount: 0.6 }}
-                transition={{ duration: 1.6, ease: EASE_OUT, delay: 0.2 }}
-              />
-            </svg>
-            <span className="aw-ring-label">
-              <strong>
-                {done}/{total}
-              </strong>
-              <small>{it.adherence.ring}</small>
-            </span>
+          {/* Racha y anillo en flujo: el chip nunca se monta sobre el anillo. */}
+          <div className="aw-adherence">
+            <p className="aw-streak">
+              <Lightning size={16} weight="fill" aria-hidden /> 12{" "}
+              {it.adherence.streak}
+            </p>
+            <div
+              className="aw-ring"
+              role="img"
+              aria-label={`${done} / ${total} ${it.adherence.ring}`}
+            >
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="aw-ring-grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#8b7cf6" />
+                    <stop offset="55%" stopColor="#5b8def" />
+                    <stop offset="100%" stopColor="#2fc6a8" />
+                  </linearGradient>
+                </defs>
+                <circle className="aw-ring-track" cx="60" cy="60" r="52" />
+                <m.circle
+                  className="aw-ring-value"
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  strokeDasharray={circumference}
+                  initial={{ strokeDashoffset: circumference }}
+                  whileInView={{
+                    strokeDashoffset: circumference * (1 - done / total),
+                  }}
+                  viewport={{ once: true, amount: 0.6 }}
+                  transition={{ duration: 1.6, ease: EASE_OUT, delay: 0.2 }}
+                />
+              </svg>
+              <span className="aw-ring-label">
+                <strong>
+                  {done}/{total}
+                </strong>
+                <small>{it.adherence.ring}</small>
+              </span>
+            </div>
           </div>
-          <p className="aw-streak">
-            <Lightning size={16} weight="fill" aria-hidden /> 12{" "}
-            {it.adherence.streak}
-          </p>
         </Tile>
 
         <Tile

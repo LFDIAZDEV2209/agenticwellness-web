@@ -1111,10 +1111,12 @@ button.aw-chip[aria-pressed="true"] {
   font-size: 0.78rem;
   font-weight: 700;
 }
+.aw-adherence {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
 .aw-streak {
-  position: absolute;
-  top: 22px;
-  right: 22px;
   display: inline-flex;
   align-items: center;
   gap: 6px;

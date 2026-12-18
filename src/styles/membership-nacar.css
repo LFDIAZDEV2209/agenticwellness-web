@@ -1,0 +1,565 @@
+/* =====================================================================
+   Membresía · capa «Nácar vivo» (rediseño 2026-12)
+   ---------------------------------------------------------------------
+   Se carga después de membership.css y solo cambia la piel: misma
+   estructura, mismos estados y la misma lógica de pago. Alinea la página
+   con la landing: Perla de Vita, pigmentos por categoría, cápsulas,
+   radios de 28 px, tipografía legible (nada por debajo de 12 px).
+   ===================================================================== */
+
+.m-page {
+  --p-lilac: 262 70% 72%;
+  --p-sky: 205 75% 64%;
+  --p-rose: 322 62% 72%;
+  --p-mint: 168 50% 60%;
+  --violet: #6340c0;
+  --m-radius: 28px;
+  --m-glass: rgb(255 255 255 / 0.66);
+  --m-glass-edge: rgb(255 255 255 / 0.78);
+  --card-shadow:
+    0 1px 2px rgb(40 44 110 / 0.06), 0 24px 60px -30px rgb(40 44 110 / 0.32);
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: 100dvh;
+  font-family: "Manrope", system-ui, sans-serif;
+}
+:root[data-theme="dark"] .m-page {
+  --p-lilac: 262 70% 66%;
+  --p-sky: 205 75% 58%;
+  --p-rose: 322 60% 64%;
+  --p-mint: 168 55% 50%;
+  --violet: #c2b6ff;
+  --m-glass: rgb(24 27 44 / 0.6);
+  --m-glass-edge: rgb(255 255 255 / 0.1);
+  --card-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 28px 70px -30px rgb(0 0 0 / 0.75);
+}
+
+/* Aurora nacarada de fondo, solo en la parte alta. */
+.m-aurora {
+  position: absolute;
+  inset: -10% -10% auto;
+  height: 900px;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(70px) saturate(130%);
+  opacity: 0.5;
+}
+:root[data-theme="dark"] .m-aurora {
+  opacity: 0.38;
+}
+.m-aurora span {
+  position: absolute;
+  border-radius: 50%;
+}
+.m-aurora span:nth-child(1) {
+  width: 46vw;
+  height: 46vw;
+  left: 52%;
+  top: 0;
+  background: radial-gradient(circle, hsl(var(--p-lilac)), transparent 65%);
+}
+.m-aurora span:nth-child(2) {
+  width: 34vw;
+  height: 34vw;
+  left: 72%;
+  top: 22%;
+  background: radial-gradient(circle, hsl(var(--p-sky)), transparent 65%);
+}
+.m-aurora span:nth-child(3) {
+  width: 30vw;
+  height: 30vw;
+  left: 38%;
+  top: 30%;
+  background: radial-gradient(circle, hsl(var(--p-rose)), transparent 65%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-aurora span {
+    animation: m-drift 20s ease-in-out infinite alternate;
+  }
+  .m-aurora span:nth-child(2) {
+    animation-delay: -7s;
+  }
+  .m-aurora span:nth-child(3) {
+    animation-delay: -13s;
+  }
+}
+@keyframes m-drift {
+  to {
+    translate: -7% 9%;
+    scale: 1.12;
+  }
+}
+
+/* Cabecera: cápsula flotante como la de la landing. -------------------- */
+.m-top {
+  top: 14px;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: 0;
+  pointer-events: none;
+}
+.m-top-inner {
+  pointer-events: auto;
+  height: 64px;
+  padding: 0 10px 0 16px;
+  border-radius: 999px;
+  background: var(--nav-bg);
+  border: 1px solid var(--m-glass-edge);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.m-brand {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.m-brand .brand-ai {
+  color: #3a46d1;
+}
+:root[data-theme="dark"] .m-brand .brand-ai {
+  color: #a4adff;
+}
+.m-brand .brand-symbol {
+  width: 36px;
+  height: 36px;
+}
+.m-back-site {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.m-back-site:hover {
+  background: hsl(var(--p-lilac) / 0.16);
+}
+
+/* Hero partido: texto a la izquierda, Perla a la derecha. ------------- */
+.m-main {
+  padding-top: 64px;
+}
+.m-hero-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+  align-items: center;
+  gap: 32px;
+}
+.m-hero {
+  max-width: 760px;
+}
+.m-hero > .eyebrow {
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.m-hero h1 {
+  font-size: clamp(1.9rem, 1.1rem + 3.6vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.m-hero-desc {
+  margin-top: 22px;
+  font-size: clamp(1rem, 0.96rem + 0.25vw, 1.14rem);
+  line-height: 1.6;
+  color: var(--ink-2, var(--muted));
+  max-width: 54ch;
+}
+.m-facts {
+  margin-top: 28px;
+  padding: 0;
+  border: 0;
+  gap: 10px;
+}
+.m-facts li {
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  background: var(--m-glass);
+  border: 1px solid var(--m-glass-edge);
+  backdrop-filter: blur(14px);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.m-facts svg {
+  color: hsl(168 55% 34%);
+}
+:root[data-theme="dark"] .m-facts svg {
+  color: hsl(168 60% 62%);
+}
+.m-hero-pearl {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+}
+
+/* Stepper ------------------------------------------------------------- */
+.m-stepper {
+  margin: 48px auto 32px;
+  padding: 8px;
+  width: max-content;
+  max-width: 100%;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--m-glass);
+  border: 1px solid var(--m-glass-edge);
+  backdrop-filter: blur(14px);
+}
+.m-step-item:not(:last-child)::after {
+  inline-size: 28px;
+  margin-inline-start: 6px;
+}
+.m-step-label,
+.m-step-btn {
+  font-size: 14px;
+  padding-right: 10px;
+}
+.m-step-dot {
+  inline-size: 34px;
+  block-size: 34px;
+  font-size: 13px;
+}
+.m-step-item.is-done .m-step-dot {
+  background: hsl(var(--p-mint) / 0.22);
+  color: hsl(168 60% 28%);
+}
+:root[data-theme="dark"] .m-step-item.is-done .m-step-dot {
+  color: hsl(168 60% 70%);
+}
+
+/* Tarjetas y encabezados de sección ------------------------------------ */
+.m-layout {
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 24px;
+}
+.m-card,
+.m-summary {
+  border-radius: var(--m-radius);
+  padding: 32px;
+}
+.m-summary {
+  padding: 28px 26px;
+}
+.m-summary {
+  top: 100px;
+}
+.m-section-index {
+  inline-size: 34px;
+  block-size: 34px;
+  font-size: 13px;
+  color: var(--violet);
+  border-color: hsl(var(--p-lilac) / 0.5);
+  background: hsl(var(--p-lilac) / 0.12);
+}
+.m-section-head h2 {
+  font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.m-section-head p {
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 62ch;
+}
+
+/* Planes ------------------------------------------------------------- */
+.m-plan {
+  padding: 26px;
+  border-radius: 22px;
+}
+.m-plan:active {
+  transform: scale(0.99);
+}
+.m-plan.is-on {
+  background:
+    radial-gradient(
+        120% 90% at 100% 0%,
+        hsl(var(--p-lilac) / 0.2),
+        transparent 60%
+      )
+      padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--brand-gradient) border-box;
+}
+.m-plan > strong {
+  font-size: 17px;
+}
+.m-plan-price {
+  font-size: clamp(2.2rem, 1.8rem + 1.4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+.m-plan-sub {
+  font-size: 14px;
+}
+.m-plan-note {
+  font-size: 13.5px;
+}
+.m-plan-badge {
+  font-size: 12.5px;
+  padding: 6px 12px;
+}
+
+/* Incluido: cada módulo toma un pigmento de la Perla. ------------------ */
+.m-core-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.m-core-item {
+  --hue: 262;
+  border-radius: 22px;
+  padding: 22px;
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      hsl(var(--hue) 75% 70% / 0.16),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.m-core-item:nth-child(4n + 2) {
+  --hue: 205;
+}
+.m-core-item:nth-child(4n + 3) {
+  --hue: 322;
+}
+.m-core-item:nth-child(4n + 4) {
+  --hue: 168;
+}
+.m-core-item:hover {
+  border-color: hsl(var(--hue) 60% 60% / 0.6);
+}
+.m-core-item h3 {
+  margin: 16px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.m-core-item p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.m-core-tag {
+  top: 18px;
+  right: 18px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: hsl(var(--hue) 50% 32%);
+  background: hsl(var(--hue) 70% 60% / 0.16);
+}
+:root[data-theme="dark"] .m-core-tag {
+  color: hsl(var(--hue) 80% 82%);
+}
+.m-core-item .m-icon-tile {
+  border-radius: 14px;
+  background: hsl(var(--hue) 70% 60% / 0.16);
+  color: hsl(var(--hue) 55% 38%);
+}
+:root[data-theme="dark"] .m-core-item .m-icon-tile {
+  color: hsl(var(--hue) 80% 80%);
+}
+
+/* Resumen ------------------------------------------------------------- */
+.m-summary-head h2 {
+  font-size: 19px;
+}
+.m-demo-chip,
+.m-save-chip {
+  font-size: 12px;
+}
+.m-total strong {
+  font-size: 2.8rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.m-total small {
+  font-size: 13.5px;
+}
+.m-row {
+  font-size: 14px;
+  padding: 11px 0;
+}
+.m-secure {
+  font-size: 13px;
+}
+.m-cta {
+  min-height: 56px;
+  border-radius: 999px;
+  font-size: 15.5px;
+  padding-inline: 20px;
+}
+.m-summary .m-cta {
+  white-space: nowrap;
+}
+.m-row b {
+  white-space: nowrap;
+}
+
+/* Pago ---------------------------------------------------------------- */
+.m-checkout h2 {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.m-step-eyebrow {
+  font-size: 13px;
+}
+.m-step-desc {
+  font-size: 15px;
+}
+.m-field > label {
+  font-size: 14px;
+}
+.m-field input {
+  min-height: 52px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+.m-back {
+  font-size: 14px;
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+/* Procesando y confirmación: la Perla sustituye al spinner y al check. -- */
+.m-processing,
+.m-done {
+  max-width: 600px;
+}
+.m-processing ol,
+.m-processing li {
+  justify-items: start;
+  text-align: left;
+}
+.m-processing li {
+  font-size: 14.5px;
+}
+.m-processing h2,
+.m-done h2 {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.m-pearl-slot {
+  position: relative;
+  display: block;
+  width: 140px;
+  aspect-ratio: 1;
+  margin: 0 0 8px -14px;
+}
+.m-pearl-done {
+  width: 170px;
+}
+.m-done-badge {
+  position: absolute;
+  right: 6%;
+  bottom: 8%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: hsl(168 60% 36%);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.m-done .m-ref,
+.m-done .m-next-list,
+.m-done .m-done-actions {
+  text-align: left;
+}
+
+/* Pie y aviso legal ---------------------------------------------------- */
+.m-legal h3 {
+  font-size: 15px;
+}
+.m-legal p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.m-foot-inner {
+  font-size: 13px;
+}
+
+/* Responsive ----------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .m-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .m-summary {
+    position: static;
+  }
+}
+@media (max-width: 860px) {
+  .m-hero-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .m-hero-pearl {
+    order: -1;
+    width: min(56vw, 240px);
+    margin-bottom: 8px;
+  }
+  .m-stepper {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .m-step-item:not(:last-child)::after {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .m-top {
+    top: 10px;
+  }
+  .m-top-inner {
+    padding: 0 6px 0 10px;
+    gap: 8px;
+  }
+  /* Sin espacio para el nombre: queda el símbolo (con nombre accesible). */
+  .m-brand > span:not(.brand-symbol),
+  .m-back-site span,
+  .m-top .control-divider {
+    display: none;
+  }
+  .m-top-controls {
+    gap: 2px;
+  }
+  .m-mobile-bar .m-cta {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 14.5px;
+    line-height: 1.2;
+    padding: 8px 16px;
+    white-space: normal;
+    text-align: center;
+    overflow: visible;
+  }
+  .m-card,
+  .m-summary {
+    padding: 22px;
+    border-radius: 24px;
+  }
+  .m-step-label,
+  .m-step-btn {
+    font-size: 13px;
+    padding-right: 4px;
+  }
+  .m-facts li {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .m-page {
+    --m-glass: var(--surface);
+  }
+  .m-top-inner {
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
