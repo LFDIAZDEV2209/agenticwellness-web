@@ -42,6 +42,30 @@ function canvas2dAvailable(): boolean {
  * - `interactive`: aplastamiento al presionar; el botón contenedor dispara `celebrate`.
  * - Movimiento reducido: el motor pinta un cuadro quieto por cambio.
  */
+/**
+ * Equipos modestos (táctiles, ≤ 4 núcleos o ahorro de datos): 30 fps y menos
+ * densidad de píxeles. A la vista la diferencia es mínima; el coste de CPU,
+ * la mitad.
+ */
+const LOW_POWER =
+  typeof window !== "undefined" &&
+  (window.matchMedia("(pointer: coarse)").matches ||
+    (navigator.hardwareConcurrency ?? 8) <= 4 ||
+    (navigator as Navigator & { connection?: { saveData?: boolean } })
+      .connection?.saveData === true);
+
+/** Resuelve tras el evento load y un hueco ocioso del hilo principal. */
+function afterLoadIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    const idle = () =>
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(() => resolve(), { timeout: 2000 })
+        : globalThis.setTimeout(resolve, 300);
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+  });
+}
+
 export function LivePearl({
   expression,
   followPointer = false,
@@ -82,41 +106,46 @@ export function LivePearl({
     // El motor viaja en un chunk aparte: el póster cubre el primer pintado.
     let cancelled = false;
     let instance: PearlEngine | undefined;
-    import("./pearl-engine").then(
-      ({ createPearlEngine }) => {
-        if (cancelled) return;
-        const initial = latest.current;
-        try {
-          instance = createPearlEngine({
-            canvas,
-            layout: LAYOUT,
-            fps: 60,
-            expression: initial.expression,
-            reduced: initial.reduced,
-            tone: initial.theme,
-            paused: false,
-            ambient: initial.expression === "rest",
-            readers: () => readers.current,
-            onFailure: () => {
-              engine.current = null;
-              setMode("fallback");
-            },
-          });
-        } catch (error) {
-          // Sin contexto 2D utilizable: el póster estático es el respaldo previsto.
-          console.warn("Perla Viva: se usa el póster estático.", error);
-          setMode("fallback");
-          return;
-        }
-        engine.current = instance;
-        if (initial.greetOnMount) instance.greet();
-        setMode((current) => (current === "canvas" ? "live" : current));
-      },
-      (error: unknown) => {
-        console.warn("Perla Viva: no se pudo cargar el motor.", error);
-        if (!cancelled) setMode("fallback");
-      },
-    );
+    // El motor arranca cuando la página ya cargó y el hilo principal está
+    // libre: el primer pintado y la interacción inicial no compiten con él.
+    afterLoadIdle()
+      .then(() => import("./pearl-engine"))
+      .then(
+        ({ createPearlEngine }) => {
+          if (cancelled) return;
+          const initial = latest.current;
+          try {
+            instance = createPearlEngine({
+              canvas,
+              layout: LAYOUT,
+              fps: LOW_POWER ? 30 : 60,
+              maxDpr: LOW_POWER ? 1.5 : 2,
+              expression: initial.expression,
+              reduced: initial.reduced,
+              tone: initial.theme,
+              paused: false,
+              ambient: initial.expression === "rest",
+              readers: () => readers.current,
+              onFailure: () => {
+                engine.current = null;
+                setMode("fallback");
+              },
+            });
+          } catch (error) {
+            // Sin contexto 2D utilizable: el póster estático es el respaldo previsto.
+            console.warn("Perla Viva: se usa el póster estático.", error);
+            setMode("fallback");
+            return;
+          }
+          engine.current = instance;
+          if (initial.greetOnMount) instance.greet();
+          setMode((current) => (current === "canvas" ? "live" : current));
+        },
+        (error: unknown) => {
+          console.warn("Perla Viva: no se pudo cargar el motor.", error);
+          if (!cancelled) setMode("fallback");
+        },
+      );
     return () => {
       cancelled = true;
       if (!instance) return;
