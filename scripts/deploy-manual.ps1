@@ -70,8 +70,8 @@ try {
         --distribution-id $DistributionId --id $invalidation
 
     Write-Host "Verificando produccion..."
-    curl.exe -sS -o NUL -w "www.agenticwellness.ai -> %{http_code}`n" `
-        -H "Cache-Control: no-cache" https://www.agenticwellness.ai/
+    curl.exe -sS -o NUL -w "vita.agenticwellness.ai -> %{http_code}`n" `
+        -H "Cache-Control: no-cache" https://vita.agenticwellness.ai/
 
     Write-Host "Despliegue completado."
 }
