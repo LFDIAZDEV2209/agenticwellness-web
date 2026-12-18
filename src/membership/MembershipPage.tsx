@@ -11,6 +11,16 @@ import { LivePearl } from "../components/pearl/LivePearl";
 import type { LivePearlHandle } from "../components/pearl/LivePearl";
 import { CHECKOUT_URL, PLANS, selectionReference, totalsOf, usd } from "./data";
 import type { PlanId } from "./data";
+import {
+  CalendarBlank,
+  CheckCircle,
+  CreditCard,
+  EnvelopeSimple,
+  IdentificationCard,
+  LockKey,
+  User,
+} from "@phosphor-icons/react";
+import type { ReactNode as IconNode } from "react";
 import { membershipContent } from "./content";
 import { requestLivePaidWelcome } from "./livePaidWelcome";
 import type {
@@ -20,6 +30,119 @@ import type {
 import { checkCheckoutEmail } from "./publicCheckout";
 import "../styles/membership.css";
 import "../styles/membership-nacar.css";
+
+/** Marca de la tarjeta por su primer dígito (solo rótulo visual de la demo). */
+const cardBrand = (digits: string) =>
+  digits.startsWith("4")
+    ? "VISA"
+    : /^5[1-5]/.test(digits)
+      ? "MASTERCARD"
+      : /^3[47]/.test(digits)
+        ? "AMEX"
+        : "";
+
+/**
+ * Tarjeta en vivo: refleja lo que se escribe y se voltea al enfocar el código
+ * de seguridad. Decorativa: los datos ya están en los campos etiquetados.
+ */
+function CardPreview({
+  number,
+  name,
+  exp,
+  csc,
+  flipped,
+  labels,
+}: {
+  number: string;
+  name: string;
+  exp: string;
+  csc: string;
+  flipped: boolean;
+  labels: { cardHolder: string; cardExpires: string };
+}) {
+  const digits = number.replace(/\D/g, "");
+  const groups = Array.from({ length: 4 }, (_, i) =>
+    (digits.slice(i * 4, i * 4 + 4) || "").padEnd(4, "•"),
+  );
+  const brand = cardBrand(digits);
+  return (
+    <div
+      className="m-cardpv"
+      aria-hidden="true"
+      data-flipped={flipped || undefined}
+    >
+      <div className="m-cardpv-inner">
+        <div className="m-cardpv-face m-cardpv-front">
+          <span className="m-cardpv-sheen" />
+          <div className="m-cardpv-top">
+            <span className="m-cardpv-chip" />
+            <span className="m-cardpv-brand" key={brand}>
+              {brand || <CreditCard size={26} weight="duotone" />}
+            </span>
+          </div>
+          <p className="m-cardpv-number">
+            {groups.map((g, i) => (
+              <span key={i}>{g}</span>
+            ))}
+          </p>
+          <div className="m-cardpv-meta">
+            <span>
+              <small>{labels.cardHolder}</small>
+              <b>{name.trim() || "··········"}</b>
+            </span>
+            <span>
+              <small>{labels.cardExpires}</small>
+              <b>{exp || "MM/AA"}</b>
+            </span>
+          </div>
+        </div>
+        <div className="m-cardpv-face m-cardpv-back">
+          <span className="m-cardpv-stripe" />
+          <span className="m-cardpv-csc">
+            <small>CVC</small>
+            <b>{csc ? "•".repeat(csc.length) : "•••"}</b>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Campo con icono inicial y check animado al quedar válido. */
+function InputShell({
+  icon,
+  ok,
+  children,
+}: {
+  icon: IconNode;
+  ok: boolean;
+  children: IconNode;
+}) {
+  return (
+    <span className="m-input" data-ok={ok || undefined}>
+      <span className="m-input-icon" aria-hidden="true">
+        {icon}
+      </span>
+      {children}
+      <span className="m-input-ok" aria-hidden="true">
+        <CheckCircle size={20} weight="fill" />
+      </span>
+    </span>
+  );
+}
+
+/** Coincidencia de una media query, reactiva a cambios de tamaño. */
+function useMedia(query: string): boolean {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [query]);
+  return match;
+}
 
 /** Perla de la confirmación: celebra una vez al aparecer. */
 function CelebratingPearl() {
@@ -219,6 +342,8 @@ export function MembershipPage({
   const firstRun = useRef(true);
   // Estado de carga del botón "Pagar": evita la doble activación y se anuncia con aria-busy.
   const [paying, setPaying] = useState(false);
+  // Campo enfocado en el paso de pago: alimenta la Perla y la tarjeta en vivo.
+  const [focusField, setFocusField] = useState<string | null>(null);
   const payingRef = useRef(false);
   // Barra fija móvil: visible solo mientras el CTA del resumen está fuera de pantalla.
   const summaryCtaRef = useRef<HTMLButtonElement>(null);
@@ -367,6 +492,38 @@ export function MembershipPage({
   const expOk = /^(0[1-9]|1[0-2])\/\d{2}$/.test(form.exp);
   const cscOk = /^\d{3,4}$/.test(form.csc);
   const formOk = nameOk && emailOk && cardOk && expOk && cscOk;
+  const cardNameOk = form.cardName.trim().length >= 2;
+  const readyCount = [nameOk, emailOk, cardOk, expOk, cscOk].filter(
+    Boolean,
+  ).length;
+  const vitaMood: "paying" | "caring" | "ready" | "listening" | "idle" = paying
+    ? "paying"
+    : showErrors && !formOk
+      ? "caring"
+      : formOk
+        ? "ready"
+        : focusField
+          ? "listening"
+          : "idle";
+  const vitaExpression = (
+    {
+      paying: "thinking",
+      caring: "caring",
+      ready: "hello",
+      listening: "listening",
+      idle: "hello",
+    } as const
+  )[vitaMood];
+  const vitaPearl = useRef<LivePearlHandle>(null);
+  // Escritorio: Vita en el resumen lateral. Móvil: encima del formulario,
+  // para que se vea reaccionar mientras se escribe (una sola instancia).
+  const wide = useMedia("(min-width: 1024px)");
+  const wasReady = useRef(false);
+  useEffect(() => {
+    // Celebra una sola vez cada vez que el formulario pasa a estar completo.
+    if (formOk && !wasReady.current) vitaPearl.current?.celebrate();
+    wasReady.current = formOk;
+  }, [formOk]);
 
   /* ---------------- Checkout público: disponibilidad del correo ---------------- */
 
@@ -606,6 +763,18 @@ export function MembershipPage({
     </ol>
   );
 
+  const vitaPanel = (
+    <div className="m-vita" data-mood={vitaMood}>
+      <span className="m-vita-pearl" aria-hidden="true">
+        <LivePearl ref={vitaPearl} expression={vitaExpression} followPointer />
+      </span>
+      <p className="m-vita-bubble" aria-live="polite" key={vitaMood}>
+        <b>Vita</b>
+        {c.checkout.vita[vitaMood]}
+      </p>
+    </div>
+  );
+
   const summaryCard = (
     <aside className="m-summary" aria-label={c.summary.title}>
       <div className="m-summary-head">
@@ -613,6 +782,7 @@ export function MembershipPage({
         <h2>{c.summary.title}</h2>
         <span className="m-demo-chip">DEMO</span>
       </div>
+      {step === "checkout" && wide && vitaPanel}
       <p className="m-total" aria-live="polite">
         <strong>{usd(dueToday)}</strong>
         <small>
@@ -633,7 +803,10 @@ export function MembershipPage({
       <div className="m-rows">
         {summaryRows.map((row) => (
           <div className="m-row" key={row.label}>
-            <span>{row.label}</span>
+            <span>
+              <i className="m-row-dot" aria-hidden="true" />
+              {row.label}
+            </span>
             <b className={row.faint ? "m-faint" : ""}>{row.value}</b>
           </div>
         ))}
@@ -729,7 +902,13 @@ export function MembershipPage({
 
   const checkoutStep = (
     <div className="m-step" key="checkout">
-      <form className="m-card m-checkout" onSubmit={onPay} noValidate>
+      <form
+        className="m-card m-checkout"
+        onSubmit={onPay}
+        noValidate
+        onFocus={(e) => setFocusField(e.target.id || null)}
+        onBlur={() => setFocusField(null)}
+      >
         <button
           type="button"
           className="m-back"
@@ -750,43 +929,67 @@ export function MembershipPage({
           {liveTest ? c.liveWelcome.description : c.checkout.description}
         </p>
 
+        {!wide && vitaPanel}
+        <div className="m-progress-meter">
+          <div
+            className="m-progress-bar"
+            role="progressbar"
+            aria-label={c.checkout.progress}
+            aria-valuemin={0}
+            aria-valuemax={5}
+            aria-valuenow={readyCount}
+          >
+            <span style={{ inlineSize: `${(readyCount / 5) * 100}%` }} />
+          </div>
+          <span className="m-progress-count">
+            <b>{readyCount}/5</b> {c.checkout.progress}
+          </span>
+        </div>
+
         <fieldset className="m-fieldset" disabled={!!liveTest && paying}>
           <legend>{c.checkout.contactTitle}</legend>
           <div className={fieldClass(nameOk)}>
             <label htmlFor="m-name">{c.checkout.name}</label>
-            <input
-              id="m-name"
-              name="name"
-              autoComplete="name"
-              maxLength={120}
-              aria-invalid={(showErrors && !nameOk) || undefined}
-              aria-describedby="m-name-error"
-              enterKeyHint="next"
-              value={form.name}
-              onChange={(e) => {
-                setForm({ ...form, name: e.target.value });
-                setShowErrors(false);
-              }}
-            />
+            <InputShell icon={<User size={19} weight="duotone" />} ok={nameOk}>
+              <input
+                id="m-name"
+                name="name"
+                autoComplete="name"
+                maxLength={120}
+                aria-invalid={(showErrors && !nameOk) || undefined}
+                aria-describedby="m-name-error"
+                enterKeyHint="next"
+                value={form.name}
+                onChange={(e) => {
+                  setForm({ ...form, name: e.target.value });
+                  setShowErrors(false);
+                }}
+              />
+            </InputShell>
             <span className="m-error" id="m-name-error" role="alert">
               {showErrors && !nameOk ? c.checkout.errorForm : ""}
             </span>
           </div>
           <div className={`m-field${emailHasError ? " has-error" : ""}`}>
             <label htmlFor="m-email">{c.checkout.email}</label>
-            <input
-              id="m-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              maxLength={publicCheckout ? 254 : undefined}
-              aria-invalid={emailHasError || undefined}
-              aria-describedby="m-email-error"
-              enterKeyHint="next"
-              value={form.email}
-              onChange={(e) => onEmailChange(e.target.value)}
-              onBlur={onEmailBlur}
-            />
+            <InputShell
+              icon={<EnvelopeSimple size={19} weight="duotone" />}
+              ok={emailOk && !emailHasError}
+            >
+              <input
+                id="m-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={publicCheckout ? 254 : undefined}
+                aria-invalid={emailHasError || undefined}
+                aria-describedby="m-email-error"
+                enterKeyHint="next"
+                value={form.email}
+                onChange={(e) => onEmailChange(e.target.value)}
+                onBlur={onEmailBlur}
+              />
+            </InputShell>
             {/* Siempre presente para que los lectores de pantalla anuncien el cambio. */}
             <span className="m-error" id="m-email-error" role="alert">
               {emailInUse
@@ -812,44 +1015,62 @@ export function MembershipPage({
             <Icon name="card" size={17} />
             {c.checkout.cardTitle}
           </legend>
+          <CardPreview
+            number={form.card}
+            name={form.cardName}
+            exp={form.exp}
+            csc={form.csc}
+            flipped={focusField === "m-csc"}
+            labels={c.checkout}
+          />
           <div className={fieldClass(cardOk)}>
             <label htmlFor="m-card">{c.checkout.cardNumber}</label>
             <span className="m-hint" id="m-card-hint">
               {c.checkout.numberHint}
             </span>
-            <input
-              id="m-card"
-              name="demo-card-number"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={19}
-              aria-invalid={(showErrors && !cardOk) || undefined}
-              aria-describedby="m-card-hint m-card-error"
-              placeholder="1234 5678 9012 3456"
-              enterKeyHint="next"
-              value={form.card}
-              onChange={(e) => {
-                setForm({ ...form, card: formatCardNumber(e.target.value) });
-                setShowErrors(false);
-              }}
-            />
+            <InputShell
+              icon={<CreditCard size={19} weight="duotone" />}
+              ok={cardOk}
+            >
+              <input
+                id="m-card"
+                name="demo-card-number"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={19}
+                aria-invalid={(showErrors && !cardOk) || undefined}
+                aria-describedby="m-card-hint m-card-error"
+                placeholder="1234 5678 9012 3456"
+                enterKeyHint="next"
+                value={form.card}
+                onChange={(e) => {
+                  setForm({ ...form, card: formatCardNumber(e.target.value) });
+                  setShowErrors(false);
+                }}
+              />
+            </InputShell>
             <span className="m-error" id="m-card-error" role="alert">
               {showErrors && !cardOk ? c.checkout.errorCard : ""}
             </span>
           </div>
           <div className="m-field">
             <label htmlFor="m-ccname">{c.checkout.cardName}</label>
-            <input
-              id="m-ccname"
-              name="demo-card-name"
-              type="text"
-              autoComplete="off"
-              maxLength={50}
-              enterKeyHint="next"
-              value={form.cardName}
-              onChange={(e) => setForm({ ...form, cardName: e.target.value })}
-            />
+            <InputShell
+              icon={<IdentificationCard size={19} weight="duotone" />}
+              ok={cardNameOk}
+            >
+              <input
+                id="m-ccname"
+                name="demo-card-name"
+                type="text"
+                autoComplete="off"
+                maxLength={50}
+                enterKeyHint="next"
+                value={form.cardName}
+                onChange={(e) => setForm({ ...form, cardName: e.target.value })}
+              />
+            </InputShell>
           </div>
           <div className="m-field-row">
             <div className={fieldClass(expOk)}>
@@ -857,23 +1078,28 @@ export function MembershipPage({
               <span className="m-hint" id="m-exp-hint">
                 {c.checkout.expiryHint}
               </span>
-              <input
-                id="m-exp"
-                name="demo-card-expiry"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={5}
-                aria-invalid={(showErrors && !expOk) || undefined}
-                aria-describedby="m-exp-hint m-exp-error"
-                placeholder="MM/AA"
-                enterKeyHint="next"
-                value={form.exp}
-                onChange={(e) => {
-                  setForm({ ...form, exp: formatExpiry(e.target.value) });
-                  setShowErrors(false);
-                }}
-              />
+              <InputShell
+                icon={<CalendarBlank size={19} weight="duotone" />}
+                ok={expOk}
+              >
+                <input
+                  id="m-exp"
+                  name="demo-card-expiry"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={5}
+                  aria-invalid={(showErrors && !expOk) || undefined}
+                  aria-describedby="m-exp-hint m-exp-error"
+                  placeholder="MM/AA"
+                  enterKeyHint="next"
+                  value={form.exp}
+                  onChange={(e) => {
+                    setForm({ ...form, exp: formatExpiry(e.target.value) });
+                    setShowErrors(false);
+                  }}
+                />
+              </InputShell>
               <span className="m-error" id="m-exp-error" role="alert">
                 {showErrors && !expOk ? c.checkout.errorForm : ""}
               </span>
@@ -883,22 +1109,27 @@ export function MembershipPage({
               <span className="m-hint" id="m-csc-hint">
                 {c.checkout.cscHint}
               </span>
-              <input
-                id="m-csc"
-                name="demo-card-csc"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={4}
-                aria-invalid={(showErrors && !cscOk) || undefined}
-                aria-describedby="m-csc-hint m-csc-error"
-                enterKeyHint="done"
-                value={form.csc}
-                onChange={(e) => {
-                  setForm({ ...form, csc: digitsOf(e.target.value, 4) });
-                  setShowErrors(false);
-                }}
-              />
+              <InputShell
+                icon={<LockKey size={19} weight="duotone" />}
+                ok={cscOk}
+              >
+                <input
+                  id="m-csc"
+                  name="demo-card-csc"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
+                  aria-invalid={(showErrors && !cscOk) || undefined}
+                  aria-describedby="m-csc-hint m-csc-error"
+                  enterKeyHint="done"
+                  value={form.csc}
+                  onChange={(e) => {
+                    setForm({ ...form, csc: digitsOf(e.target.value, 4) });
+                    setShowErrors(false);
+                  }}
+                />
+              </InputShell>
               <span className="m-error" id="m-csc-error" role="alert">
                 {showErrors && !cscOk ? c.checkout.errorForm : ""}
               </span>
