@@ -137,3 +137,15 @@
     transform: rotate(1turn);
   }
 }
+
+/* Símbolo de marca: la Perla de Vita como imagen (sustituye al orbe SVG). */
+.brand-symbol:has(.brand-mark) {
+  transform: none;
+}
+.brand-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: none;
+}

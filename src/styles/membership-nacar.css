@@ -1,0 +1,1047 @@
+/* =====================================================================
+   Membresía · capa «Nácar vivo» (rediseño 2026-12)
+   ---------------------------------------------------------------------
+   Se carga después de membership.css y solo cambia la piel: misma
+   estructura, mismos estados y la misma lógica de pago. Alinea la página
+   con la landing: Perla de Vita, pigmentos por categoría, cápsulas,
+   radios de 28 px, tipografía legible (nada por debajo de 12 px).
+   ===================================================================== */
+
+.m-page {
+  --p-lilac: 262 70% 72%;
+  --p-sky: 205 75% 64%;
+  --p-rose: 322 62% 72%;
+  --p-mint: 168 50% 60%;
+  --violet: #6340c0;
+  --m-radius: 28px;
+  --m-glass: rgb(255 255 255 / 0.66);
+  --m-glass-edge: rgb(255 255 255 / 0.78);
+  --card-shadow:
+    0 1px 2px rgb(40 44 110 / 0.06), 0 24px 60px -30px rgb(40 44 110 / 0.32);
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: 100dvh;
+  font-family: "Manrope", system-ui, sans-serif;
+}
+:root[data-theme="dark"] .m-page {
+  --p-lilac: 262 70% 66%;
+  --p-sky: 205 75% 58%;
+  --p-rose: 322 60% 64%;
+  --p-mint: 168 55% 50%;
+  --violet: #c2b6ff;
+  --m-glass: rgb(24 27 44 / 0.6);
+  --m-glass-edge: rgb(255 255 255 / 0.1);
+  --card-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 28px 70px -30px rgb(0 0 0 / 0.75);
+}
+
+/* Aurora nacarada de fondo, solo en la parte alta. */
+.m-aurora {
+  position: absolute;
+  inset: -10% -10% auto;
+  height: 900px;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(70px) saturate(130%);
+  opacity: 0.5;
+}
+:root[data-theme="dark"] .m-aurora {
+  opacity: 0.38;
+}
+.m-aurora span {
+  position: absolute;
+  border-radius: 50%;
+}
+.m-aurora span:nth-child(1) {
+  width: 46vw;
+  height: 46vw;
+  left: 52%;
+  top: 0;
+  background: radial-gradient(circle, hsl(var(--p-lilac)), transparent 65%);
+}
+.m-aurora span:nth-child(2) {
+  width: 34vw;
+  height: 34vw;
+  left: 72%;
+  top: 22%;
+  background: radial-gradient(circle, hsl(var(--p-sky)), transparent 65%);
+}
+.m-aurora span:nth-child(3) {
+  width: 30vw;
+  height: 30vw;
+  left: 38%;
+  top: 30%;
+  background: radial-gradient(circle, hsl(var(--p-rose)), transparent 65%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-aurora span {
+    animation: m-drift 20s ease-in-out infinite alternate;
+  }
+  .m-aurora span:nth-child(2) {
+    animation-delay: -7s;
+  }
+  .m-aurora span:nth-child(3) {
+    animation-delay: -13s;
+  }
+}
+@keyframes m-drift {
+  to {
+    translate: -7% 9%;
+    scale: 1.12;
+  }
+}
+
+/* Cabecera: cápsula flotante como la de la landing. -------------------- */
+.m-top {
+  top: 14px;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: 0;
+  pointer-events: none;
+}
+.m-top-inner {
+  pointer-events: auto;
+  height: 64px;
+  padding: 0 10px 0 16px;
+  border-radius: 999px;
+  background: var(--nav-bg);
+  border: 1px solid var(--m-glass-edge);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.m-brand {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.m-brand .brand-ai {
+  color: #3a46d1;
+}
+:root[data-theme="dark"] .m-brand .brand-ai {
+  color: #a4adff;
+}
+.m-brand .brand-symbol {
+  width: 36px;
+  height: 36px;
+}
+.m-back-site {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.m-back-site:hover {
+  background: hsl(var(--p-lilac) / 0.16);
+}
+
+/* Hero partido: texto a la izquierda, Perla a la derecha. ------------- */
+.m-main {
+  padding-top: 64px;
+}
+.m-hero-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+  align-items: center;
+  gap: 32px;
+}
+.m-hero {
+  max-width: 760px;
+}
+.m-hero > .eyebrow {
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.m-hero h1 {
+  font-size: clamp(1.9rem, 1.1rem + 3.6vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.m-hero-desc {
+  margin-top: 22px;
+  font-size: clamp(1rem, 0.96rem + 0.25vw, 1.14rem);
+  line-height: 1.6;
+  color: var(--ink-2, var(--muted));
+  max-width: 54ch;
+}
+.m-facts {
+  margin-top: 28px;
+  padding: 0;
+  border: 0;
+  gap: 10px;
+}
+.m-facts li {
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  background: var(--m-glass);
+  border: 1px solid var(--m-glass-edge);
+  backdrop-filter: blur(14px);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.m-facts svg {
+  color: hsl(168 55% 34%);
+}
+:root[data-theme="dark"] .m-facts svg {
+  color: hsl(168 60% 62%);
+}
+.m-hero-pearl {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+}
+
+/* Stepper ------------------------------------------------------------- */
+.m-stepper {
+  margin: 48px auto 32px;
+  padding: 8px;
+  width: max-content;
+  max-width: 100%;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--m-glass);
+  border: 1px solid var(--m-glass-edge);
+  backdrop-filter: blur(14px);
+}
+.m-step-item:not(:last-child)::after {
+  inline-size: 28px;
+  margin-inline-start: 6px;
+}
+.m-step-label,
+.m-step-btn {
+  font-size: 14px;
+  padding-right: 10px;
+}
+.m-step-dot {
+  inline-size: 34px;
+  block-size: 34px;
+  font-size: 13px;
+}
+.m-step-item.is-done .m-step-dot {
+  background: hsl(var(--p-mint) / 0.22);
+  color: hsl(168 60% 28%);
+}
+:root[data-theme="dark"] .m-step-item.is-done .m-step-dot {
+  color: hsl(168 60% 70%);
+}
+
+/* Tarjetas y encabezados de sección ------------------------------------ */
+.m-layout {
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 24px;
+}
+.m-card,
+.m-summary {
+  border-radius: var(--m-radius);
+  padding: 32px;
+}
+.m-summary {
+  padding: 28px 26px;
+}
+.m-summary {
+  top: 100px;
+}
+.m-section-index {
+  inline-size: 34px;
+  block-size: 34px;
+  font-size: 13px;
+  color: var(--violet);
+  border-color: hsl(var(--p-lilac) / 0.5);
+  background: hsl(var(--p-lilac) / 0.12);
+}
+.m-section-head h2 {
+  font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.m-section-head p {
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 62ch;
+}
+
+/* Planes ------------------------------------------------------------- */
+.m-plan {
+  padding: 26px;
+  border-radius: 22px;
+}
+.m-plan:active {
+  transform: scale(0.99);
+}
+.m-plan.is-on {
+  background:
+    radial-gradient(
+        120% 90% at 100% 0%,
+        hsl(var(--p-lilac) / 0.2),
+        transparent 60%
+      )
+      padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--brand-gradient) border-box;
+}
+.m-plan > strong {
+  font-size: 17px;
+}
+.m-plan-price {
+  font-size: clamp(2.2rem, 1.8rem + 1.4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+.m-plan-sub {
+  font-size: 14px;
+}
+.m-plan-note {
+  font-size: 13.5px;
+}
+.m-plan-badge {
+  font-size: 12.5px;
+  padding: 6px 12px;
+}
+
+/* Incluido: cada módulo toma un pigmento de la Perla. ------------------ */
+.m-core-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.m-core-item {
+  --hue: 262;
+  border-radius: 22px;
+  padding: 22px;
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      hsl(var(--hue) 75% 70% / 0.16),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.m-core-item:nth-child(4n + 2) {
+  --hue: 205;
+}
+.m-core-item:nth-child(4n + 3) {
+  --hue: 322;
+}
+.m-core-item:nth-child(4n + 4) {
+  --hue: 168;
+}
+.m-core-item:hover {
+  border-color: hsl(var(--hue) 60% 60% / 0.6);
+}
+.m-core-item h3 {
+  margin: 16px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.m-core-item p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.m-core-tag {
+  top: 18px;
+  right: 18px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: hsl(var(--hue) 50% 32%);
+  background: hsl(var(--hue) 70% 60% / 0.16);
+}
+:root[data-theme="dark"] .m-core-tag {
+  color: hsl(var(--hue) 80% 82%);
+}
+.m-core-item .m-icon-tile {
+  border-radius: 14px;
+  background: hsl(var(--hue) 70% 60% / 0.16);
+  color: hsl(var(--hue) 55% 38%);
+}
+:root[data-theme="dark"] .m-core-item .m-icon-tile {
+  color: hsl(var(--hue) 80% 80%);
+}
+
+/* Resumen ------------------------------------------------------------- */
+.m-summary-head h2 {
+  font-size: 19px;
+}
+.m-demo-chip,
+.m-save-chip {
+  font-size: 12px;
+}
+.m-total strong {
+  font-size: 2.8rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.m-total small {
+  font-size: 13.5px;
+}
+.m-row {
+  font-size: 14px;
+  padding: 11px 0;
+}
+.m-secure {
+  font-size: 13px;
+}
+.m-cta {
+  min-height: 56px;
+  border-radius: 999px;
+  font-size: 15.5px;
+  padding-inline: 20px;
+}
+.m-summary .m-cta {
+  white-space: nowrap;
+}
+.m-row b {
+  white-space: nowrap;
+}
+
+/* Pago ---------------------------------------------------------------- */
+.m-checkout h2 {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.m-step-eyebrow {
+  font-size: 13px;
+}
+.m-step-desc {
+  font-size: 15px;
+}
+.m-field > label {
+  font-size: 14px;
+}
+.m-field input {
+  min-height: 52px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+.m-back {
+  font-size: 14px;
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+/* Procesando y confirmación: la Perla sustituye al spinner y al check. -- */
+.m-processing,
+.m-done {
+  max-width: 600px;
+}
+.m-processing ol,
+.m-processing li {
+  justify-items: start;
+  text-align: left;
+}
+.m-processing li {
+  font-size: 14.5px;
+}
+.m-processing h2,
+.m-done h2 {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.m-pearl-slot {
+  position: relative;
+  display: block;
+  width: 140px;
+  aspect-ratio: 1;
+  margin: 0 0 8px -14px;
+}
+.m-pearl-done {
+  width: 170px;
+}
+.m-done-badge {
+  position: absolute;
+  right: 6%;
+  bottom: 8%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: hsl(168 60% 36%);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.m-done .m-ref,
+.m-done .m-next-list,
+.m-done .m-done-actions {
+  text-align: left;
+}
+
+/* Pie y aviso legal ---------------------------------------------------- */
+.m-legal h3 {
+  font-size: 15px;
+}
+.m-legal p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.m-foot-inner {
+  font-size: 13px;
+}
+
+/* Responsive ----------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .m-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .m-summary {
+    position: static;
+  }
+}
+@media (max-width: 860px) {
+  .m-hero-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .m-hero-pearl {
+    order: -1;
+    width: min(56vw, 240px);
+    margin-bottom: 8px;
+  }
+  .m-stepper {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .m-step-item:not(:last-child)::after {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .m-top {
+    top: 10px;
+  }
+  .m-top-inner {
+    padding: 0 6px 0 10px;
+    gap: 8px;
+  }
+  /* Sin espacio para el nombre: queda el símbolo (con nombre accesible). */
+  .m-brand > span:not(.brand-symbol),
+  .m-back-site span,
+  .m-top .control-divider {
+    display: none;
+  }
+  .m-top-controls {
+    gap: 2px;
+  }
+  .m-mobile-bar .m-cta {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 14.5px;
+    line-height: 1.2;
+    padding: 8px 16px;
+    white-space: normal;
+    text-align: center;
+    overflow: visible;
+  }
+  .m-card,
+  .m-summary {
+    padding: 22px;
+    border-radius: 24px;
+  }
+  .m-step-label,
+  .m-step-btn {
+    font-size: 13px;
+    padding-right: 4px;
+  }
+  .m-facts li {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .m-page {
+    --m-glass: var(--surface);
+  }
+  .m-top-inner {
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+
+/* =====================================================================
+   Paso 2 · pago: campos con icono, tarjeta en vivo, progreso y Vita
+   ===================================================================== */
+
+/* Entrada escalonada de los bloques del formulario. */
+@media (prefers-reduced-motion: no-preference) {
+  .m-checkout > * {
+    animation: m-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .m-checkout > *:nth-child(2) {
+    animation-delay: 0.04s;
+  }
+  .m-checkout > *:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .m-checkout > *:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+  .m-checkout > *:nth-child(5) {
+    animation-delay: 0.16s;
+  }
+  .m-checkout > *:nth-child(6) {
+    animation-delay: 0.22s;
+  }
+  .m-checkout > *:nth-child(7) {
+    animation-delay: 0.28s;
+  }
+  .m-checkout > *:nth-child(n + 8) {
+    animation-delay: 0.34s;
+  }
+}
+
+/* Progreso: barra con los pigmentos de la Perla. */
+.m-progress-meter {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 6px;
+}
+.m-progress-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: hsl(var(--p-lilac) / 0.16);
+  overflow: hidden;
+}
+.m-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--p-lilac)),
+    hsl(var(--p-sky)),
+    hsl(var(--p-mint))
+  );
+  transition: inline-size 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.m-progress-count {
+  font-size: 13.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.m-progress-count b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fieldsets como paneles suaves con título con color. */
+.m-checkout .m-fieldset {
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      120% 80% at 100% 0%,
+      hsl(var(--p-sky) / 0.1),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.m-checkout .m-fieldset.is-card {
+  background:
+    radial-gradient(
+      120% 80% at 100% 0%,
+      hsl(var(--p-lilac) / 0.14),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.m-checkout .m-fieldset legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--violet);
+}
+
+/* Campo con icono y check. */
+.m-input {
+  position: relative;
+  display: block;
+}
+.m-field .m-input input {
+  width: 100%;
+  padding-left: 48px;
+  padding-right: 44px;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+.m-field .m-input input:focus-visible {
+  border-color: hsl(var(--p-lilac));
+  box-shadow: 0 0 0 4px hsl(var(--p-lilac) / 0.22);
+  outline: none;
+}
+.m-input-icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  color: var(--muted);
+  pointer-events: none;
+  transition:
+    color 0.25s,
+    scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.m-input:focus-within .m-input-icon {
+  color: var(--violet);
+  scale: 1.12;
+}
+.m-input-ok {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  color: hsl(168 60% 36%);
+  opacity: 0;
+  scale: 0.4;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-theme="dark"] .m-input-ok {
+  color: hsl(168 60% 60%);
+}
+.m-input[data-ok] .m-input-ok {
+  opacity: 1;
+  scale: 1;
+}
+.m-field .m-input[data-ok] input {
+  border-color: hsl(var(--p-mint) / 0.7);
+}
+.m-field.has-error .m-input-icon {
+  color: var(--aw-danger, #c2364d);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-field.has-error .m-input {
+    animation: m-shake 0.4s ease-in-out;
+  }
+}
+@keyframes m-shake {
+  25% {
+    translate: -5px 0;
+  }
+  50% {
+    translate: 4px 0;
+  }
+  75% {
+    translate: -2px 0;
+  }
+}
+
+/* Tarjeta en vivo: 3D, brillo que barre y giro al pedir el CVC. */
+.m-cardpv {
+  width: min(100%, 380px);
+  aspect-ratio: 1.586;
+  margin: 6px auto 22px;
+  perspective: 1200px;
+}
+.m-cardpv-inner {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.m-cardpv[data-flipped] .m-cardpv-inner {
+  transform: rotateY(180deg);
+}
+.m-cardpv-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  backface-visibility: hidden;
+  color: #fff;
+  background:
+    radial-gradient(90% 120% at 0% 0%, hsl(262 70% 62%), transparent 60%),
+    radial-gradient(80% 110% at 100% 100%, hsl(205 80% 52%), transparent 60%),
+    radial-gradient(60% 80% at 85% 10%, hsl(322 65% 62%), transparent 60%),
+    linear-gradient(135deg, #2b2470, #151642);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 30px 60px -28px rgb(43 36 112 / 0.7);
+}
+.m-cardpv-front {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 24px;
+}
+.m-cardpv-back {
+  transform: rotateY(180deg);
+}
+.m-cardpv-sheen {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.28) 50%,
+    transparent 60%
+  );
+  translate: -60% 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-cardpv-sheen {
+    animation: m-sheen 5s ease-in-out 1s infinite;
+  }
+  .m-cardpv-brand {
+    animation: m-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+@keyframes m-sheen {
+  0%,
+  60% {
+    translate: -60% 0;
+  }
+  100% {
+    translate: 60% 0;
+  }
+}
+@keyframes m-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+.m-cardpv-top {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.m-cardpv-chip {
+  width: 44px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f3d98b, #c9a24a 55%, #f1dc9e);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+.m-cardpv-brand {
+  display: grid;
+  font-family: var(--aw-display);
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+.m-cardpv-number {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: clamp(15px, 4.6vw, 21px);
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+.m-cardpv-meta {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.m-cardpv-meta span {
+  display: grid;
+  min-width: 0;
+}
+.m-cardpv-meta small,
+.m-cardpv-csc small {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.m-cardpv-meta b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.m-cardpv-stripe {
+  position: absolute;
+  inset: 26px 0 auto;
+  height: 44px;
+  background: #0b0c1d;
+}
+.m-cardpv-csc {
+  position: absolute;
+  right: 24px;
+  top: 90px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.m-cardpv-csc b {
+  min-width: 86px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #f4f4fa;
+  color: #171a28;
+  text-align: right;
+  letter-spacing: 0.2em;
+}
+
+/* Botón de pago: brillo que respira cuando el formulario está completo. */
+.m-checkout .m-cta {
+  width: 100%;
+  margin-top: 24px;
+}
+
+/* Resumen: Vita acompaña el pago. ------------------------------------- */
+.m-vita {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 6px;
+  padding: 12px 14px 12px 6px;
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      120% 120% at 0% 50%,
+      hsl(var(--p-lilac) / 0.22),
+      transparent 70%
+    ),
+    hsl(var(--p-sky) / 0.06);
+  border: 1px solid hsl(var(--p-lilac) / 0.28);
+  transition:
+    background-color 0.5s,
+    border-color 0.5s;
+}
+.m-vita[data-mood="ready"] {
+  border-color: hsl(var(--p-mint) / 0.6);
+  background:
+    radial-gradient(
+      120% 120% at 0% 50%,
+      hsl(var(--p-mint) / 0.26),
+      transparent 70%
+    ),
+    hsl(var(--p-mint) / 0.06);
+}
+.m-vita[data-mood="caring"] {
+  border-color: hsl(var(--p-rose) / 0.6);
+  background:
+    radial-gradient(
+      120% 120% at 0% 50%,
+      hsl(var(--p-rose) / 0.24),
+      transparent 70%
+    ),
+    hsl(var(--p-rose) / 0.06);
+}
+.m-vita-pearl {
+  position: relative;
+  display: block;
+  width: 96px;
+  aspect-ratio: 1;
+}
+.m-vita-bubble {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.m-vita-bubble b {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--violet);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-vita-bubble {
+    animation: m-bubble 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes m-bubble {
+  from {
+    opacity: 0;
+    translate: -8px 0;
+  }
+}
+
+/* Filas del resumen con un punto de pigmento cada una. */
+.m-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.m-row-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: hsl(var(--p-lilac));
+}
+.m-row:nth-child(2) .m-row-dot {
+  background: hsl(var(--p-sky));
+}
+.m-row:nth-child(3) .m-row-dot {
+  background: hsl(var(--p-rose));
+}
+.m-row:nth-child(4) .m-row-dot {
+  background: hsl(var(--p-mint));
+}
+
+@media (max-width: 560px) {
+  .m-checkout .m-fieldset {
+    padding: 16px;
+  }
+  .m-cardpv-front {
+    padding: 16px 18px;
+  }
+}
+
+/* Los campos ocupan todo el ancho de su columna. */
+.m-checkout .m-field > .m-input {
+  align-self: stretch;
+}
+.m-checkout .m-field-row .m-field:first-of-type {
+  margin-top: 14px;
+}
+/* Escritorio: datos en dos columnas y la tarjeta junto a sus campos. */
+@media (min-width: 1180px) {
+  .m-checkout .m-fieldset:not(.is-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  .m-checkout .m-fieldset:not(.is-card) .m-field {
+    margin-top: 0;
+  }
+  .m-checkout .m-fieldset.is-card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    column-gap: 26px;
+    align-items: start;
+  }
+  .m-checkout .m-fieldset.is-card .m-cardpv {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin: 0;
+  }
+  .m-checkout .m-fieldset.is-card > :not(legend, .m-cardpv) {
+    grid-column: 2;
+  }
+  .m-cardpv-number {
+    font-size: 17px;
+  }
+}
