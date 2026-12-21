@@ -139,10 +139,10 @@ export function Footer({ c }: { c: Content }) {
           <ul>
             <li>
               <a
-                href={ROUTES.patientChannel}
-                onClick={spaLink(ROUTES.patientChannel)}
+                href={ROUTES.userSupport}
+                onClick={spaLink(ROUTES.userSupport)}
               >
-                {c.footer.patient}
+                {c.footer.userSupport}
               </a>
             </li>
             <li>

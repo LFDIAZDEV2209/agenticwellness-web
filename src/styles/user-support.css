@@ -1,0 +1,360 @@
+/* Página pública de atención al usuario: canal de WhatsApp (KAN-104).
+   Usa la paleta Agentic Wellness (brand.css); los tokens heredados de
+   index.css se redirigen aquí para la cabecera compartida de cuenta. */
+
+.support-page {
+  --page: var(--aw-paper);
+  --surface: var(--aw-surface);
+  --surface-soft: var(--aw-paper-2);
+  --ink: var(--aw-ink);
+  --muted: var(--aw-ink-muted);
+  --line: var(--aw-line);
+  --nav-bg: var(--aw-nav-bg);
+  --violet: #6340c0;
+  --teal: #0d7a73;
+  --indigo: #3a46d1;
+  --rose: #a83279;
+  --alert: #a63a12;
+  --alert-bg: #fdeee6;
+  --glow-lilac: rgb(170 140 240 / 0.42);
+  --glow-sky: rgb(110 180 235 / 0.36);
+}
+:root[data-theme="dark"] .support-page {
+  --violet: #c2b6ff;
+  --teal: #4fe0c8;
+  --indigo: #a4adff;
+  --rose: #f3a5d3;
+  --alert: #ffb088;
+  --alert-bg: #35201b;
+  --glow-lilac: rgb(122 85 189 / 0.42);
+  --glow-sky: rgb(60 110 180 / 0.34);
+}
+
+.support-page :is(h1, h2) {
+  margin: 0;
+  font-family: var(--aw-display);
+  font-weight: 700;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.support-page h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+/* :where() no suma especificidad: cada bloque fija su propio margen. */
+:where(.support-page) :where(p, ul) {
+  margin: 0;
+  padding: 0;
+}
+.support-page p {
+  line-height: 1.6;
+}
+.support-page ul {
+  list-style: none;
+}
+.support-page a:focus-visible,
+.support-page button:focus-visible {
+  outline: 2px solid var(--aw-focus);
+  outline-offset: 3px;
+}
+.support-page .language-control {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.8rem;
+}
+
+/* Portada ------------------------------------------------------------- */
+.support-hero {
+  position: relative;
+  isolation: isolate;
+}
+/* El brillo se desvanece antes del borde para no cortar contra el cuerpo. */
+.support-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(#000 55%, transparent);
+  background:
+    radial-gradient(50% 90% at 82% 40%, var(--glow-lilac), transparent 72%),
+    radial-gradient(40% 80% at 100% 90%, var(--glow-sky), transparent 72%);
+}
+.support-hero-inner {
+  display: grid;
+  gap: 8px;
+  padding-block: 32px 56px;
+}
+.support-page h1 {
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.support-intro {
+  max-width: 56ch;
+  margin-top: 20px;
+  color: var(--aw-ink-2);
+  font-size: 1.1rem;
+}
+.support-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  margin-top: 28px;
+  padding: 0 26px;
+  font-weight: 700;
+}
+.support-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 40px;
+  margin: 28px 0 0;
+}
+.support-contacts dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.support-contacts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.support-contacts a,
+.support-optout-mail a,
+.support-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.support-contacts a:hover,
+.support-optout-mail a:hover,
+.support-link:hover {
+  text-decoration-thickness: 2px;
+}
+.support-pearl {
+  order: -1;
+  width: 150px;
+  height: auto;
+  margin-left: -14px;
+}
+
+/* Cuerpo -------------------------------------------------------------- */
+.support-body {
+  display: grid;
+  gap: clamp(56px, 8vw, 88px);
+  padding-bottom: 56px;
+}
+.support-urgent {
+  display: flex;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--alert-bg);
+  color: var(--ink);
+}
+.support-urgent svg {
+  color: var(--alert);
+}
+.support-page .support-urgent h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+.support-urgent p {
+  max-width: 80ch;
+  margin-top: 6px;
+}
+.support-lead {
+  max-width: 60ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+.support-uses {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+}
+.support-uses li {
+  --tone: var(--violet);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+  font-weight: 600;
+  line-height: 1.45;
+}
+.support-uses [data-tone="teal"] {
+  --tone: var(--teal);
+}
+.support-uses [data-tone="indigo"] {
+  --tone: var(--indigo);
+}
+.support-uses [data-tone="rose"] {
+  --tone: var(--rose);
+}
+.support-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  color: var(--tone);
+}
+
+/* Baja y alta: las palabras clave se leen como mensajes del chat. ------ */
+.support-optout {
+  display: grid;
+  gap: 32px;
+  padding: clamp(24px, 5vw, 52px);
+  border-radius: 28px;
+  background: linear-gradient(125deg, #2b2154 0%, #26346f 100%);
+  color: #e4e4f5;
+}
+.support-page .support-optout h2 {
+  color: #fff;
+}
+.support-optout h2 + p {
+  margin-top: 14px;
+}
+.support-optout-mail {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+.support-optout-mail svg {
+  margin-top: 3px;
+}
+.support-optout-mail a {
+  color: #fff;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.support-page .support-optout a:focus-visible {
+  outline-color: #d6cdff;
+}
+.support-replies {
+  display: grid;
+  gap: 26px;
+  align-content: center;
+}
+.support-bubble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: fit-content;
+  margin-left: auto;
+  padding: 14px 22px;
+  border-radius: 22px 22px 6px;
+  background: #d8f7e6;
+  color: #12372a;
+}
+.support-bubble kbd {
+  font-family: var(--aw-display);
+  font-size: clamp(1.25rem, 5vw, 1.7rem);
+  font-weight: 700;
+}
+.support-result {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Compromisos --------------------------------------------------------- */
+.support-commitments {
+  display: grid;
+  gap: 48px;
+}
+.support-never {
+  margin-top: 20px;
+}
+.support-never li {
+  display: flex;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+}
+.support-never li:last-child {
+  border-bottom: 0;
+}
+.support-never svg {
+  margin-top: 3px;
+  color: var(--alert);
+}
+.support-terms {
+  display: grid;
+  gap: 36px;
+  align-content: start;
+}
+.support-page .support-terms h2 {
+  font-size: 1.3rem;
+}
+.support-terms p {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.support-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--violet);
+  font-weight: 700;
+}
+.support-footer {
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.support-footer p {
+  max-width: 90ch;
+}
+
+@media (min-width: 640px) {
+  .support-uses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 860px) {
+  .support-hero-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    align-items: center;
+    gap: 48px;
+    padding-block: 56px 72px;
+  }
+  .support-pearl {
+    order: 0;
+    width: 100%;
+    margin-left: 0;
+  }
+  .support-optout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+  .support-commitments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 72px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .support-pearl {
+    animation: support-float 6s ease-in-out infinite alternate;
+  }
+}
+@keyframes support-float {
+  to {
+    transform: translateY(-10px);
+  }
+}

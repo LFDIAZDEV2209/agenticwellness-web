@@ -1,7 +1,7 @@
 # Agentic Wellness — Web pública
 
 Web pública de **Agentic Wellness** (`https://agenticwellness.ai/`), construida con React 19,
-TypeScript 6 y Vite 8. Incluye la landing, membresía, atención al paciente y flujos públicos de
+TypeScript 6 y Vite 8. Incluye la landing, membresía, atención al usuario y flujos públicos de
 cuenta disponibles en esta rama.
 
 ## Identidad vigente — obligatoria
@@ -13,9 +13,10 @@ cuenta disponibles en esta rama.
   `copp-adresd-web`, `cooppadresd-*`) son identificadores técnicos, no la marca del producto.
 - La infraestructura `coppadresd-prod-*` y los repos `coppadresd-archive-*` pertenecen al producto
   separado. Nunca los uses para desplegar o probar Agentic Wellness.
-- `info@coppadresd.com` se conserva temporalmente como contacto operativo en atención al paciente
-  hasta que exista el buzón de Agentic Wellness. Es la única referencia histórica permitida por
-  `check:seo`; no la sustituyas por un buzón inexistente.
+- El correo de atención al usuario es `info@antaresbiohacking.com` (`src/config/contact.ts`), por
+  decisión del owner (21-12-2026). El buzón está pendiente de crear.
+- La página vive en `/atencion-al-usuario`. `/atencion-al-paciente` redirige a ella porque sigue
+  declarada en enlaces publicados (perfil de WhatsApp Business); no retires esa redirección.
 - `vision-reviewer` y `@vision` están retirados. La revisión visual se realiza con Playwright MCP,
   capturas, consola/red y el criterio del agente ejecutor + orquestador.
 
@@ -38,7 +39,7 @@ verificado al terminar. El repo usa npm y `package-lock.json`; no mezcles gestor
 
 - `src/landing/`: landing, contenido bilingüe y componentes de la experiencia principal.
 - `src/membership/`: membresía y checkout de demostración. No procesa cargos reales.
-- `src/account/`, `src/patient-channel/`: páginas públicas de cuenta y atención al paciente.
+- `src/account/`, `src/user-support/`: páginas públicas de cuenta y atención al usuario.
 - `src/seo/usePageMeta.ts`: título, descripción, canonical y metadatos sociales por ruta.
 - `src/styles/brand.css`: acción primaria Agentic Wellness y estados compartidos del CTA.
 - `public/`: favicon, símbolo, robots, sitemap, portada social y variantes estáticas del hero.
