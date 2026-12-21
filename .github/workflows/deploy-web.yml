@@ -50,7 +50,16 @@ jobs:
         run: npm run check
 
       - name: Build
-        run: npm run build
+        env:
+          # Pasarela Whop: vacío = pago simulado; `sandbox` o `production` monta el checkout
+          # real. Debe coincidir con Whop__Environment del Auth Service (var del backend).
+          VITE_WHOP_ENVIRONMENT: ${{ vars.WHOP_ENVIRONMENT || '' }}
+        run: |
+          case "$VITE_WHOP_ENVIRONMENT" in
+            ""|sandbox|production) ;;
+            *) echo "::error::WHOP_ENVIRONMENT debe ser vacío, sandbox o production"; exit 1 ;;
+          esac
+          npm run build
 
       # Metadata canónica/social, JSON-LD, sitemap y robots de la marca vigente.
       - name: Validar SEO
