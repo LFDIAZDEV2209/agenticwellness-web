@@ -1087,7 +1087,17 @@ export function MembershipPage({
           {c.whop.editDetails}
         </button>
       </div>
-      {WHOP_ENVIRONMENT === "sandbox" && <p className="m-hint">{c.whop.testNote}</p>}
+      {WHOP_ENVIRONMENT === "sandbox" && (
+        <div className="m-whop-test" role="note">
+          <span className="m-whop-test-chip">{c.whop.testChip}</span>
+          <div>
+            <strong>{c.whop.testNote}</strong>
+            <span>
+              {c.whop.testCard} <code translate="no">4242 4242 4242 4242</code>
+            </span>
+          </div>
+        </div>
+      )}
       <Suspense
         fallback={
           <p className="m-whop-loading" role="status">

@@ -1047,18 +1047,63 @@
 }
 
 /* Pago real: el checkout embebido de Whop ocupa el panel de la tarjeta. */
+/* Una sola superficie con el checkout de Whop (fondo propio del iframe):
+   el color de marca vive en el borde superior y en la cabecera. */
 .m-checkout .m-whop {
+  position: relative;
   margin-top: 22px;
-  padding: 22px;
+  padding: 20px 22px 22px;
   border: 1px solid var(--line);
   border-radius: 22px;
-  background:
-    radial-gradient(
-      120% 80% at 100% 0%,
-      hsl(var(--p-lilac) / 0.14),
-      transparent 60%
-    ),
-    var(--surface);
+  background: var(--surface);
+  box-shadow: 0 18px 40px -28px hsl(var(--p-lilac) / 0.55);
+  overflow: hidden;
+}
+.m-checkout .m-whop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 4px;
+  background: linear-gradient(90deg, hsl(var(--p-lilac)), hsl(var(--p-sky)), hsl(var(--p-mint)));
+}
+.m-whop-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px dashed hsl(var(--p-lilac) / 0.7);
+  border-radius: 16px;
+  background: hsl(var(--p-lilac) / 0.1);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.m-whop-test > div {
+  display: grid;
+  gap: 2px;
+}
+.m-whop-test strong {
+  color: var(--violet);
+  font-weight: 800;
+}
+.m-whop-test code {
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font: 700 12.5px/1.6 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.m-whop-test-chip {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--violet);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 .m-whop-head {
   display: flex;
