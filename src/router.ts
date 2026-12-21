@@ -11,8 +11,18 @@ export const ROUTES = {
   membership: "/membresia",
   /** Alias en inglés: los enlaces de verificación en inglés abren aquí. */
   membershipEn: "/membership",
-  patientChannel: "/atencion-al-paciente",
+  userSupport: "/atencion-al-usuario",
 } as const;
+
+/** URL anterior de atención al usuario: sigue declarada en enlaces ya publicados. */
+const LEGACY_USER_SUPPORT_PATH = "/atencion-al-paciente";
+
+/** Lleva la URL anterior a la vigente sin dejarla en el historial. */
+export function replaceLegacyPath() {
+  const { pathname, search, hash } = window.location;
+  if (normalize(pathname) !== LEGACY_USER_SUPPORT_PATH) return;
+  window.history.replaceState(window.history.state, "", ROUTES.userSupport + search + hash);
+}
 
 function normalize(pathname: string): string {
   const clean = pathname.replace(/\/+$/, "");

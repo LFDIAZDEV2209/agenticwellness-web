@@ -5,7 +5,7 @@ import { takeResetLink } from "./account/resetLink";
 import type { ResetLinkArrival } from "./account/resetLink";
 import { LandingPage } from "./landing/LandingPage";
 import { PreferencesProvider } from "./i18n/Preferences";
-import { ROUTES, isMembershipPath, isResetPasswordPath, usePathname } from "./router";
+import { ROUTES, isMembershipPath, isResetPasswordPath, replaceLegacyPath, usePathname } from "./router";
 import type { CheckoutTokenArrival } from "./membership/MembershipPage";
 import "./styles/index.css";
 // Orden de hojas heredado: programs.css va después de index.css.
@@ -36,11 +36,11 @@ const PaidWelcomeFallbackPage = lazy(() =>
     default: m.PaidWelcomeFallbackPage,
   })),
 );
-// Página pública del canal de WhatsApp para pacientes: URL declarada en el
-// perfil de WhatsApp Business y en el footer.
-const PatientChannelPage = lazy(() =>
-  import("./patient-channel/PatientChannelPage").then((m) => ({
-    default: m.PatientChannelPage,
+// Atención al usuario (canal de WhatsApp): URL declarada en el perfil de
+// WhatsApp Business y en el footer.
+const UserSupportPage = lazy(() =>
+  import("./user-support/UserSupportPage").then((m) => ({
+    default: m.UserSupportPage,
   })),
 );
 
@@ -145,10 +145,10 @@ function Router({
       </Suspense>
     );
   }
-  if (pathname === ROUTES.patientChannel) {
+  if (pathname === ROUTES.userSupport) {
     return (
       <Suspense fallback={null}>
-        <PatientChannelPage />
+        <UserSupportPage />
       </Suspense>
     );
   }
@@ -157,6 +157,7 @@ function Router({
 
 // Antes de montar nada: el enlace de recuperación sale de la URL al instante.
 const initialResetLink = takeResetLink();
+replaceLegacyPath();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

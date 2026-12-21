@@ -3,7 +3,6 @@
 // Falla (exit 1) si la metadata canónica/social, el JSON-LD, el sitemap o el
 // robots no cumplen la spec `frontend/public-web-experience`, o si cualquier
 // artefacto publicado (HTML, XML, TXT, JSON, JS, CSS) menciona la marca retirada.
-// Única excepción: el buzón operativo histórico (ver ALLOWED_LEGACY_LITERAL).
 // Uso: npm run check:seo
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -12,15 +11,10 @@ import { fileURLToPath } from "node:url";
 const ORIGIN = "https://vita.agenticwellness.ai";
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 const LEGACY = /coppadresd/i;
-// Excepción estrecha y temporal: buzón de contacto operativo actual hasta migrar
-// el correo a agenticwellness.ai (follow-up en OPEN-ITEMS). Se elimina esta cadena
-// literal exacta antes del escaneo; cualquier otra mención hace fallar el check.
-const ALLOWED_LEGACY_LITERAL = "info@coppadresd.com";
 const ALLOWED_LD_TYPES = new Set(["Organization", "WebSite"]);
-const REQUIRED_ROUTES = ["/", "/membresia"];
+const REQUIRED_ROUTES = ["/", "/membresia", "/atencion-al-usuario"];
 
 const errors = [];
-const warnings = [];
 const fail = (msg) => errors.push(msg);
 
 function read(file) {
@@ -157,21 +151,11 @@ if (existsSync(DIST)) {
     const rel = relative(DIST, file).replaceAll("\\", "/");
     if (!/\.(html|xml|txt|json|webmanifest|js|css)$/i.test(rel)) continue;
     const content = readFileSync(file, "utf8");
-    const allowed = content.split(ALLOWED_LEGACY_LITERAL).length - 1;
-    const remaining = content.replaceAll(ALLOWED_LEGACY_LITERAL, "");
-    const hits = remaining.match(new RegExp(LEGACY.source, "gi"))?.length ?? 0;
-    if (hits > 0)
-      fail(
-        `Marca retirada en ${rel}: ${hits} referencia(s) fuera de la excepción`,
-      );
-    else if (allowed > 0)
-      warnings.push(
-        `${rel}: ${allowed}× ${ALLOWED_LEGACY_LITERAL} (excepción temporal del buzón)`,
-      );
+    const hits = content.match(new RegExp(LEGACY.source, "gi"))?.length ?? 0;
+    if (hits > 0) fail(`Marca retirada en ${rel}: ${hits} referencia(s)`);
   }
 }
 
-for (const w of warnings) console.warn(`NOTA   ${w}`);
 if (errors.length > 0) {
   for (const e of errors) console.error(`ERROR  ${e}`);
   console.error(`\ncheck-seo: ${errors.length} error(es).`);

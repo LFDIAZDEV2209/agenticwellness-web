@@ -164,7 +164,7 @@ const es = {
     tagline: "Inteligencia artificial al servicio de tu bienestar.",
     product: "Producto",
     support: "Soporte",
-    patient: "Atención al paciente",
+    userSupport: "Atención al usuario",
     deleteAccount: "Eliminar cuenta",
     disclaimer:
       "Agentic Wellness AI es un programa de bienestar y acompañamiento. No diagnostica, trata ni previene enfermedades ni reemplaza la atención médica.",
@@ -332,7 +332,7 @@ const en: LandingContent = {
     tagline: "Artificial intelligence working for your wellbeing.",
     product: "Product",
     support: "Support",
-    patient: "Patient support",
+    userSupport: "User support",
     deleteAccount: "Delete account",
     disclaimer:
       "Agentic Wellness AI is a wellbeing and support program. It does not diagnose, treat or prevent disease and does not replace medical care.",

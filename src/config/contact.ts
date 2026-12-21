@@ -3,6 +3,8 @@
 export const contact = {
   whatsappNumber: "18654207919",
   displayNumber: "+1 (865) 420-7919",
+  // Definido por el owner el 21-12-2026; el buzón se crea después de publicar.
+  supportEmail: "info@antaresbiohacking.com",
 };
 
 export function whatsappUrl(message?: string) {
