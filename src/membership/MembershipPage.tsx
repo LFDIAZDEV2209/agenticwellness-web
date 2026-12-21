@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { FormEvent, ReactNode } from "react";
 import { usePreferences } from "../i18n/usePreferences";
@@ -28,6 +28,20 @@ import type {
   LiveCheckoutResult,
 } from "./livePaidWelcome";
 import { checkCheckoutEmail } from "./publicCheckout";
+import {
+  WHOP_ENVIRONMENT,
+  clearOrder,
+  clearReturnParams,
+  createOrder,
+  loadOrder,
+  orderStatus,
+  readReturnStatus,
+  saveOrder,
+} from "./whopCheckout";
+import type { CreateOrderResult, WhopOrder } from "./whopCheckout";
+
+// El SDK de Whop solo se descarga al llegar al pago.
+const WhopPayment = lazy(() => import("./WhopPayment"));
 import "../styles/membership.css";
 import "../styles/membership-nacar.css";
 
@@ -273,6 +287,27 @@ const AVAILABILITY_RETRY_MS = 4_000;
 const STEP_ORDER: Step[] = ["plan", "checkout", "processing", "done"];
 const PROCESS_STAGE_MS = 900;
 
+/** Avisos del pago real que se muestran junto al checkout. */
+type WhopNotice = Exclude<
+  CreateOrderResult,
+  { checkoutConfigurationId: string } | "inUse" | "invalidAvailability"
+> | "failed" | "canceled";
+/** Desenlace mientras se espera la confirmación del servidor. */
+type WhopOutcome = "waiting" | "slow" | "review" | "lost";
+
+const STATUS_POLL_MS = 2_000;
+const STATUS_SLOW_POLL_MS = 15_000;
+const STATUS_SLOW_AFTER_MS = 90_000;
+const STATUS_GIVE_UP_MS = 30 * 60_000;
+
+/** Compra pendiente y resultado de Whop al volver de un paso externo (3DS, PayPal). */
+function resumeWhopOrder() {
+  if (!WHOP_ENVIRONMENT) return null;
+  const order = loadOrder();
+  if (!order?.checkoutConfigurationId) return null;
+  return { order, returned: readReturnStatus() };
+}
+
 function SectionHead({
   index,
   title,
@@ -314,16 +349,33 @@ export function MembershipPage({
   const { language, theme, toggleLanguage, toggleTheme } = usePreferences();
   const c = membershipContent[language];
   const publicDemo = import.meta.env.VITE_PUBLIC_DEMO_WELCOME === "true";
-  const liveTest = !CHECKOUT_URL && (Boolean(checkoutTest) || publicDemo);
-  // El checkout público comprueba el correo en línea antes del pago simulado.
+  // Pasarela real: el cobro ocurre en el checkout embebido de Whop.
+  const real = WHOP_ENVIRONMENT !== null;
+  const liveTest = real || (!CHECKOUT_URL && (Boolean(checkoutTest) || publicDemo));
+  // El checkout público comprueba el correo en línea antes de pagar.
   // La prueba privada con cabecera conserva su flujo sin comprobación.
-  const publicCheckout = !CHECKOUT_URL && publicDemo && !checkoutTest;
+  const publicCheckout = real || (!CHECKOUT_URL && publicDemo && !checkoutTest);
 
-  const [plan, setPlan] = useState<PlanId>("annual");
-  const [step, setStep] = useState<Step>("plan");
+  // Se lee una sola vez: al volver de Whop se retoma la misma compra.
+  const [resume] = useState(resumeWhopOrder);
+  const [plan, setPlan] = useState<PlanId>(resume?.order.plan ?? "annual");
+  const [step, setStep] = useState<Step>(
+    !resume ? "plan" : resume.returned === "succeeded" ? "processing" : "checkout",
+  );
   const [stage, setStage] = useState(0);
   const [orderRef, setOrderRef] = useState("");
-  const [form, setForm] = useState<CardForm>(EMPTY_FORM);
+  const [form, setForm] = useState<CardForm>(
+    resume
+      ? { ...EMPTY_FORM, name: resume.order.memberName, email: resume.order.email }
+      : EMPTY_FORM,
+  );
+  const [order, setOrder] = useState<WhopOrder | null>(resume?.order ?? null);
+  const [whopNotice, setWhopNotice] = useState<WhopNotice | null>(
+    resume?.returned === "failed" || resume?.returned === "canceled" ? resume.returned : null,
+  );
+  const [whopOutcome, setWhopOutcome] = useState<WhopOutcome>("waiting");
+  const [activationUrl, setActivationUrl] = useState<string | null>(null);
+  const pendingOrder = useRef<WhopOrder | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [welcomeError, setWelcomeError] = useState<WelcomeError>();
   const liveAttempt = useRef<LiveCheckoutAttempt | null>(null);
@@ -410,6 +462,51 @@ export function MembershipPage({
     if (focusEmail) document.getElementById("m-email")?.focus();
   }, [focusEmail]);
 
+  useEffect(() => {
+    if (resume?.returned) clearReturnParams();
+  }, [resume]);
+
+  // Pago real: el servidor activa la membresía cuando Whop confirma el cobro.
+  // Aquí solo se consulta el estado hasta que hay recibo o un desenlace claro.
+  useEffect(() => {
+    if (!real || step !== "processing" || !order) return;
+    const controller = new AbortController();
+    const started = Date.now();
+    let timer: number | undefined;
+    setStage(1);
+    setWhopOutcome("waiting");
+    const poll = async () => {
+      const result = await orderStatus(order, controller.signal);
+      if (controller.signal.aborted) return;
+      if (result === "notFound" || (typeof result === "object" && result.status === "review")) {
+        clearOrder();
+        setWhopOutcome(result === "notFound" ? "lost" : "review");
+        return;
+      }
+      if (typeof result === "object" && result.status === "paid") {
+        clearOrder();
+        setStage(3);
+        setOrderRef(result.supportReference);
+        setActivationUrl(result.activationUrl);
+        timer = window.setTimeout(() => setStep("done"), 700);
+        return;
+      }
+      const elapsed = Date.now() - started;
+      setStage(2);
+      if (elapsed >= STATUS_SLOW_AFTER_MS) setWhopOutcome("slow");
+      if (elapsed < STATUS_GIVE_UP_MS)
+        timer = window.setTimeout(
+          poll,
+          elapsed >= STATUS_SLOW_AFTER_MS ? STATUS_SLOW_POLL_MS : STATUS_POLL_MS,
+        );
+    };
+    void poll();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [real, step, order]);
+
   const summaryRows =
     plan === "annual"
       ? [
@@ -456,8 +553,16 @@ export function MembershipPage({
         ];
 
   const goCheckout = () => setStep("checkout");
+  /** Otro plan, nombre o correo exige otro checkout: el de Whop no se reconfigura. */
+  const discardOrder = () => {
+    clearOrder();
+    pendingOrder.current = null;
+    setOrder(null);
+    setWhopNotice(null);
+  };
   const goBack = () => {
     if (liveTest && payingRef.current) return;
+    if (real) discardOrder();
     timers.current.forEach(clearTimeout);
     setStage(0);
     setStep("plan");
@@ -491,7 +596,8 @@ export function MembershipPage({
   const cardOk = luhnValid(form.card);
   const expOk = /^(0[1-9]|1[0-2])\/\d{2}$/.test(form.exp);
   const cscOk = /^\d{3,4}$/.test(form.csc);
-  const formOk = nameOk && emailOk && cardOk && expOk && cscOk;
+  // Con Whop la tarjeta se escribe en su formulario, no en el nuestro.
+  const formOk = nameOk && emailOk && (real || (cardOk && expOk && cscOk));
   const cardNameOk = form.cardName.trim().length >= 2;
   const readyCount = [nameOk, emailOk, cardOk, expOk, cscOk].filter(
     Boolean,
@@ -617,6 +723,66 @@ export function MembershipPage({
     void checkAvailability(publicEmail);
   };
 
+  /** El correo dejó de servir entre la comprobación y el pago: se resuelve sin cobrar. */
+  const onAvailabilityLost = (result: "inUse" | "invalidAvailability", email: string) => {
+    if (result === "invalidAvailability") {
+      // La comprobación venció: se repite en silencio y el usuario vuelve a confirmar.
+      void checkAvailability(email);
+      return;
+    }
+    cancelAvailability();
+    setAvailability({ kind: "inUse", email });
+    setFocusEmail((n) => n + 1);
+  };
+
+  /** Crea la orden en el servidor y monta su checkout de Whop. */
+  const startWhopOrder = async (token: string) => {
+    if (typeof crypto.randomUUID !== "function") {
+      setWhopNotice("error");
+      return;
+    }
+    payingRef.current = true;
+    setPaying(true);
+    setWhopNotice(null);
+    const email = form.email.trim();
+    const memberName = form.name.trim();
+    const previous = pendingOrder.current;
+    // Repetir exactamente la misma orden si se perdió la respuesta.
+    const draft: WhopOrder =
+      previous?.email === email && previous.memberName === memberName && previous.plan === plan
+        ? previous
+        : {
+            orderId: crypto.randomUUID(),
+            checkoutKey: crypto.randomUUID(),
+            plan,
+            email,
+            memberName,
+            language,
+          };
+    pendingOrder.current = draft;
+    const controller = new AbortController();
+    liveRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const result = await createOrder(draft, token, controller.signal);
+    window.clearTimeout(timeout);
+    if (liveRequest.current !== controller) return;
+    liveRequest.current = null;
+    payingRef.current = false;
+    setPaying(false);
+    if (result === "inUse" || result === "invalidAvailability") {
+      if (result === "inUse") pendingOrder.current = null;
+      onAvailabilityLost(result, email);
+      return;
+    }
+    if (typeof result === "string") {
+      setWhopNotice(result);
+      return;
+    }
+    const created = { ...draft, checkoutConfigurationId: result.checkoutConfigurationId };
+    saveOrder(created);
+    setOrder(created);
+  };
+
   const confirmLiveTest = async (proof?: string, token?: string) => {
     if (typeof crypto.randomUUID !== "function") {
       setWelcomeError("paymentError");
@@ -658,17 +824,10 @@ export function MembershipPage({
     liveRequest.current = null;
     payingRef.current = false;
     setPaying(false);
-    if (result === "inUse") {
-      // El correo pasó a estar en uso: sin recibo; se conservan nombre, plan y tarjeta.
-      liveAttempt.current = null;
-      cancelAvailability();
-      setAvailability({ kind: "inUse", email });
-      setFocusEmail((n) => n + 1);
-      return;
-    }
-    if (result === "invalidAvailability") {
-      // La comprobación venció: se repite en silencio y el usuario vuelve a confirmar.
-      void checkAvailability(email);
+    if (result === "inUse" || result === "invalidAvailability") {
+      // Sin recibo; se conservan nombre, plan y tarjeta.
+      if (result === "inUse") liveAttempt.current = null;
+      onAvailabilityLost(result, email);
       return;
     }
     if (typeof result === "string") {
@@ -701,6 +860,11 @@ export function MembershipPage({
           .querySelector<HTMLDivElement>(".m-checkout .m-field.has-error input")
           ?.focus();
       }, 30);
+      return;
+    }
+    if (real) {
+      // El checkout de Whop se prepara para el correo ya comprobado.
+      if (availableToken) void startWhopOrder(availableToken);
       return;
     }
     if (publicCheckout) {
@@ -753,7 +917,11 @@ export function MembershipPage({
                   {i < current ? <Icon name="check" size={13} /> : i + 1}
                 </span>
                 <span>
-                  {liveTest && i === 1 ? c.liveWelcome.checkoutTitle : label}
+                  {real && i === 1
+                    ? c.whop.checkoutTitle
+                    : liveTest && i === 1
+                      ? c.liveWelcome.checkoutTitle
+                      : label}
                 </span>
               </span>
             )}
@@ -780,7 +948,11 @@ export function MembershipPage({
       <div className="m-summary-head">
         <Icon name="sparkles" size={16} />
         <h2>{c.summary.title}</h2>
-        <span className="m-demo-chip">DEMO</span>
+        {!real ? (
+          <span className="m-demo-chip">DEMO</span>
+        ) : WHOP_ENVIRONMENT === "sandbox" ? (
+          <span className="m-demo-chip">{c.whop.testChip}</span>
+        ) : null}
       </div>
       {step === "checkout" && wide && vitaPanel}
       <p className="m-total" aria-live="polite">
@@ -819,13 +991,17 @@ export function MembershipPage({
           onClick={goCheckout}
         >
           <Icon name="cart" size={18} />
-          {liveTest ? c.liveWelcome.continue : c.summary.continue}
+          {liveTest && !real ? c.liveWelcome.continue : c.summary.continue}
           <Icon name="arrow" size={18} />
         </button>
       ) : null}
       <p className="m-secure">
         <Icon name={step === "plan" ? "lock" : "info"} size={14} />
-        {step === "plan" ? c.summary.secure : c.summary.demo}
+        {step === "plan"
+          ? c.summary.secure
+          : real
+            ? c.whop.secureNote
+            : c.summary.demo}
       </p>
     </aside>
   );
@@ -900,6 +1076,48 @@ export function MembershipPage({
     </div>
   );
 
+  const paymentSection = order?.checkoutConfigurationId ? (
+    <section className="m-whop" aria-labelledby="m-whop-title">
+      <div className="m-whop-head">
+        <h3 id="m-whop-title">
+          <Icon name="card" size={17} />
+          {c.whop.paymentTitle}
+        </h3>
+        <button type="button" className="m-ghost" onClick={discardOrder}>
+          {c.whop.editDetails}
+        </button>
+      </div>
+      {WHOP_ENVIRONMENT === "sandbox" && <p className="m-hint">{c.whop.testNote}</p>}
+      <Suspense
+        fallback={
+          <p className="m-whop-loading" role="status">
+            <span className="aw-action-spinner" aria-hidden="true" />
+            {c.whop.loading}
+          </p>
+        }
+      >
+        <WhopPayment
+          key={order.checkoutConfigurationId}
+          environment={WHOP_ENVIRONMENT ?? "sandbox"}
+          checkoutConfigurationId={order.checkoutConfigurationId}
+          email={order.email}
+          memberName={order.memberName}
+          language={language}
+          theme={theme}
+          labels={{
+            loading: c.whop.loading,
+            loadError: c.whop.loadError,
+            retry: c.whop.retry,
+          }}
+          onComplete={() => {
+            setWhopNotice(null);
+            setStep("processing");
+          }}
+        />
+      </Suspense>
+    </section>
+  ) : null;
+
   const checkoutStep = (
     <div className="m-step" key="checkout">
       <form
@@ -923,13 +1141,22 @@ export function MembershipPage({
           {c.checkout.eyebrow}
         </p>
         <h2 id="m-step-heading" tabIndex={-1}>
-          {liveTest ? c.liveWelcome.checkoutTitle : c.checkout.title}
+          {real
+            ? c.whop.checkoutTitle
+            : liveTest
+              ? c.liveWelcome.checkoutTitle
+              : c.checkout.title}
         </h2>
         <p className="m-step-desc">
-          {liveTest ? c.liveWelcome.description : c.checkout.description}
+          {real
+            ? c.whop.description
+            : liveTest
+              ? c.liveWelcome.description
+              : c.checkout.description}
         </p>
 
         {!wide && vitaPanel}
+        {!real && (
         <div className="m-progress-meter">
           <div
             className="m-progress-bar"
@@ -945,8 +1172,12 @@ export function MembershipPage({
             <b>{readyCount}/5</b> {c.checkout.progress}
           </span>
         </div>
+        )}
 
-        <fieldset className="m-fieldset" disabled={!!liveTest && paying}>
+        <fieldset
+          className="m-fieldset"
+          disabled={(!!liveTest && paying) || order !== null}
+        >
           <legend>{c.checkout.contactTitle}</legend>
           <div className={fieldClass(nameOk)}>
             <label htmlFor="m-name">{c.checkout.name}</label>
@@ -1007,6 +1238,9 @@ export function MembershipPage({
           </div>
         </fieldset>
 
+        {real ? (
+          paymentSection
+        ) : (
         <fieldset
           className="m-fieldset is-card"
           disabled={!!liveTest && paying}
@@ -1136,7 +1370,9 @@ export function MembershipPage({
             </div>
           </div>
         </fieldset>
+        )}
 
+        {!order && (
         <button
           className="button m-cta aw-action"
           type="submit"
@@ -1150,18 +1386,34 @@ export function MembershipPage({
           ) : (
             <Icon name="lock" size={16} />
           )}
-          {liveTest
-            ? c.liveWelcome.confirm
-            : c.checkout.pay + " " + usd(totals.dueToday)}
+          {real
+            ? paying
+              ? c.whop.preparing
+              : c.whop.continue
+            : liveTest
+              ? c.liveWelcome.confirm
+              : c.checkout.pay + " " + usd(totals.dueToday)}
         </button>
+        )}
         {welcomeError && (
           <p className="m-error" role="alert">
             {c.liveWelcome[welcomeError]}
           </p>
         )}
+        {real && whopNotice && (
+          <p className="m-error m-whop-notice" role="alert">
+            {whopNotice === "recipientNotEnabled" || whopNotice === "rate"
+              ? c.liveWelcome[whopNotice]
+              : c.whop[whopNotice]}
+          </p>
+        )}
         <p className="m-secure">
           <Icon name="lock" size={14} />
-          {liveTest ? c.liveWelcome.secureNote : c.checkout.secureNote}
+          {real
+            ? c.whop.secureNote
+            : liveTest
+              ? c.liveWelcome.secureNote
+              : c.checkout.secureNote}
         </p>
         <a
           className="m-whatsapp-link"
@@ -1182,7 +1434,7 @@ export function MembershipPage({
           <LivePearl expression="thinking" />
         </span>
         <p className="m-step-eyebrow">{c.checkout.eyebrow}</p>
-        <h2>{c.processing.title}</h2>
+        <h2>{real ? c.whop.processingTitle : c.processing.title}</h2>
         <div
           className="m-progress"
           role="progressbar"
@@ -1194,7 +1446,7 @@ export function MembershipPage({
           <span style={{ inlineSize: `${Math.round((stage / 3) * 100)}%` }} />
         </div>
         <ol>
-          {c.processing.steps.map((label, i) => (
+          {(real ? c.whop.processingSteps : c.processing.steps).map((label, i) => (
             <li key={label} className={stage > i ? "is-on" : ""}>
               <span className="m-dot">
                 <Icon name="check" size={12} />
@@ -1203,7 +1455,27 @@ export function MembershipPage({
             </li>
           ))}
         </ol>
-        <p className="m-demo-note">{c.processing.note}</p>
+        {real && whopOutcome !== "waiting" ? (
+          <div className="m-whop-outcome" role="status">
+            <p>{c.whop[whopOutcome]}</p>
+            <div className="m-done-actions">
+              <a
+                className="m-ghost"
+                href={whatsappUrl(whatsappMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {c.done.whatsapp}
+                <Icon name="diagonal" size={15} />
+              </a>
+              <button className="m-ghost" type="button" onClick={() => navigate(ROUTES.home)}>
+                {c.done.home}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="m-demo-note">{real ? c.whop.processingNote : c.processing.note}</p>
+        )}
       </div>
     </div>
   );
@@ -1219,10 +1491,18 @@ export function MembershipPage({
         </span>
         <p className="m-step-eyebrow">{c.done.eyebrow}</p>
         <h2 id="m-step-heading" tabIndex={-1}>
-          {liveTest ? c.liveWelcome.receiptTitle : c.done.title}
+          {real
+            ? c.whop.doneTitle
+            : liveTest
+              ? c.liveWelcome.receiptTitle
+              : c.done.title}
         </h2>
         <p className="m-step-desc">
-          {liveTest ? c.liveWelcome.receiptHint : c.done.description}
+          {real
+            ? c.whop.doneHint
+            : liveTest
+              ? c.liveWelcome.receiptHint
+              : c.done.description}
         </p>
         <div className="m-ref">
           <span>
@@ -1252,8 +1532,14 @@ export function MembershipPage({
           </>
         )}
         <div className="m-done-actions">
+          {real && activationUrl && (
+            <a className="button aw-action" href={activationUrl}>
+              {c.whop.activate}
+              <Icon name="arrow" size={17} />
+            </a>
+          )}
           <button
-            className="button"
+            className={real && activationUrl ? "m-ghost" : "button"}
             type="button"
             onClick={() => navigate(ROUTES.home)}
           >
@@ -1276,7 +1562,11 @@ export function MembershipPage({
           </a>
         </div>
         <p className="m-demo-note">
-          {liveTest ? c.processing.note : c.done.disclaimer}
+          {real
+            ? c.whop.manageNote
+            : liveTest
+              ? c.processing.note
+              : c.done.disclaimer}
         </p>
       </div>
     </div>
@@ -1401,7 +1691,7 @@ export function MembershipPage({
               onClick={goCheckout}
             >
               <Icon name="cart" size={18} />
-              {liveTest ? c.liveWelcome.continue : c.summary.continue}
+              {liveTest && !real ? c.liveWelcome.continue : c.summary.continue}
             </button>
           </div>
         )}
