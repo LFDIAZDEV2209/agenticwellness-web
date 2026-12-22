@@ -10,14 +10,14 @@ export interface ModuleContent {
 
 export const membershipContent = {
   es: {
-    metaTitle: "Membresía Agentic Wellness AI | Programa de bienestar",
+    metaTitle: "Membresía Vita by Antares | Programa de bienestar",
     home: "Ir al inicio",
     backSite: "Volver a la web",
     close: "Cerrar",
     language: "Cambiar a inglés",
     light: "Activar modo claro",
     dark: "Activar modo oscuro",
-    eyebrow: "PROGRAMA Agentic Wellness AI",
+    eyebrow: "PROGRAMA Vita by Antares",
     hero: {
       title: ["Una membresía.", "Todo el acompañamiento."],
       description:
@@ -36,7 +36,7 @@ export const membershipContent = {
       plan: "Cómo quieres pagar",
       included: "Todo esto está incluido",
       includedHint:
-        "El monitoreo inteligente depende de los dispositivos compatibles de cada persona. Agentic Wellness AI extrae y organiza sus datos. La app no realiza mediciones.",
+        "El monitoreo inteligente depende de los dispositivos compatibles de cada persona. Vita by Antares extrae y organiza sus datos. La app no realiza mediciones.",
       includedTag: "Incluido",
       recurring: "al año",
       recurringMonth: "por mes",
@@ -66,7 +66,7 @@ export const membershipContent = {
         icon: "pulse",
         name: "Monitoreo inteligente",
         description:
-          "Reúne en la app los datos de tus dispositivos compatibles. Agentic Wellness AI extrae la información de esos dispositivos.",
+          "Reúne en la app los datos de tus dispositivos compatibles. Vita by Antares extrae la información de esos dispositivos.",
       },
       {
         id: "medication",
@@ -241,9 +241,9 @@ export const membershipContent = {
     },
     legalTitle: "Sobre este programa",
     legal:
-      "Agentic Wellness AI ofrece información general de bienestar y acompañamiento. Actualmente la plataforma no cuenta con profesionales de la salud que atiendan directamente. Antes de seguir las sugerencias de alimentación, revísalas con un profesional de la salud habilitado de tu elección. El registro y sus alertas son informativos. Consulta a tu profesional de la salud o farmacéutico antes de cambiar tu plan. Los impuestos de venta se calculan al pagar según tu estado. La disponibilidad del servicio SOS depende de la cobertura y de acuerdos con terceros. En una emergencia llama al 911. Precios en dólares (USD).",
+      "Vita by Antares ofrece información general de bienestar y acompañamiento. Actualmente la plataforma no cuenta con profesionales de la salud que atiendan directamente. Antes de seguir las sugerencias de alimentación, revísalas con un profesional de la salud habilitado de tu elección. El registro y sus alertas son informativos. Consulta a tu profesional de la salud o farmacéutico antes de cambiar tu plan. Los impuestos de venta se calculan al pagar según tu estado. La disponibilidad del servicio SOS depende de la cobertura y de acuerdos con terceros. En una emergencia llama al 911. Precios en dólares (USD).",
     whatsappMessage(selection: string, amount: string): string {
-      return `Hola, quiero contratar la membresía Agentic Wellness AI: ${selection}. Cargo estimado hoy: ${amount}.`;
+      return `Hola, quiero contratar la membresía Vita by Antares: ${selection}. Cargo estimado hoy: ${amount}.`;
     },
     aria: {
       dueToday: "Cargo de hoy",
@@ -251,14 +251,14 @@ export const membershipContent = {
     currency: "USD",
   },
   en: {
-    metaTitle: "Agentic Wellness AI Membership | Wellbeing program",
+    metaTitle: "Vita by Antares Membership | Wellbeing program",
     home: "Go to home",
     backSite: "Back to site",
     close: "Close",
     language: "Switch to Spanish",
     light: "Switch to light mode",
     dark: "Switch to dark mode",
-    eyebrow: "Agentic Wellness AI PROGRAM",
+    eyebrow: "Vita by Antares PROGRAM",
     hero: {
       title: ["One membership.", "Complete guidance."],
       description:
@@ -277,7 +277,7 @@ export const membershipContent = {
       plan: "How would you like to pay",
       included: "Everything included",
       includedHint:
-        "Smart monitoring depends on each person's compatible devices. Agentic Wellness AI extracts and organizes their data. The app does not take measurements.",
+        "Smart monitoring depends on each person's compatible devices. Vita by Antares extracts and organizes their data. The app does not take measurements.",
       includedTag: "Included",
       recurring: "a year",
       recurringMonth: "per month",
@@ -307,7 +307,7 @@ export const membershipContent = {
         icon: "pulse",
         name: "Smart monitoring",
         description:
-          "Brings data from your compatible devices into the app. Agentic Wellness AI extracts that data from your devices.",
+          "Brings data from your compatible devices into the app. Vita by Antares extracts that data from your devices.",
       },
       {
         id: "medication",
@@ -481,9 +481,9 @@ export const membershipContent = {
     },
     legalTitle: "About this program",
     legal:
-      "Agentic Wellness AI offers general wellness information and support. The platform currently has no health professionals providing direct care. Before following the eating suggestions, review them with a qualified health professional of your choice. The record and its alerts are informational. Check with your health professional or pharmacist before changing your plan. Sales taxes are calculated at checkout based on your state. SOS availability depends on coverage and third-party agreements. In an emergency, call 911. Prices in US dollars (USD).",
+      "Vita by Antares offers general wellness information and support. The platform currently has no health professionals providing direct care. Before following the eating suggestions, review them with a qualified health professional of your choice. The record and its alerts are informational. Check with your health professional or pharmacist before changing your plan. Sales taxes are calculated at checkout based on your state. SOS availability depends on coverage and third-party agreements. In an emergency, call 911. Prices in US dollars (USD).",
     whatsappMessage(selection: string, amount: string): string {
-      return `Hi, I would like to join the Agentic Wellness AI membership: ${selection}. Estimated charge today: ${amount}.`;
+      return `Hi, I would like to join the Vita by Antares membership: ${selection}. Estimated charge today: ${amount}.`;
     },
     aria: {
       dueToday: "Charge today",

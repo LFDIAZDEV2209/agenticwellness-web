@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 /**
- * Símbolo de Agentic Wellness AI: esfera del agente con órbita, inspirada en el
+ * Símbolo de Vita by Antares (antes Agentic Wellness AI): esfera del agente con órbita, inspirada en el
  * avatar de la app. Fondo transparente e identificadores de degradado únicos
  * por instancia (varias marcas en la misma página no colisionan).
  */

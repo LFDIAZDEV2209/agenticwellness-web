@@ -1,16 +1,16 @@
 /**
- * Contenido bilingüe de la landing Agentic Wellness AI.
+ * Contenido bilingüe de la landing Vita by Antares (antes Agentic Wellness AI).
  * Las cifras que aparecen en las tarjetas flotantes y en la demo del agente
  * son ilustrativas (ejemplo de uso), no métricas de producto.
  */
 import type { Language } from "../i18n/translations";
 
-export const BRAND = "Agentic Wellness AI";
+export const BRAND = "Vita by Antares";
 
 const es = {
-  metaTitle: "Agentic Wellness AI | Tu agente de bienestar con inteligencia artificial",
+  metaTitle: "Vita by Antares | Tu agente de bienestar con inteligencia artificial",
   metaDescription:
-    "Agentic Wellness AI: un agente de bienestar con IA que une nutrición, ejercicio y adherencia en un plan diario, en tu móvil y tu reloj.",
+    "Vita by Antares: un agente de bienestar con IA que une nutrición, ejercicio y adherencia en un plan diario, en tu móvil y tu reloj.",
   skip: "Saltar al contenido",
   nav: [
     { id: "agente", label: "Agente IA" },
@@ -128,7 +128,7 @@ const es = {
     title: "Preguntas frecuentes",
     items: [
       {
-        q: "¿Qué es Agentic Wellness AI?",
+        q: "¿Qué es Vita by Antares?",
         a: "Una plataforma de bienestar con un agente de inteligencia artificial que te acompaña en nutrición, ejercicio, sueño y adherencia desde una app móvil.",
       },
       {
@@ -150,7 +150,7 @@ const es = {
     lead: "Elige tu membresía y recibe tu primer plan personalizado.",
     whatsapp: "Escríbenos por WhatsApp",
     imageAlt: "Mujer con reloj inteligente bebiendo agua en una pista de atletismo",
-    whatsappMessage: "Hola, quiero saber más sobre Agentic Wellness AI.",
+    whatsappMessage: "Hola, quiero saber más sobre Vita by Antares.",
   },
   footer: {
     tagline: "Inteligencia artificial al servicio de tu bienestar.",
@@ -159,7 +159,7 @@ const es = {
     patient: "Atención al paciente",
     deleteAccount: "Eliminar cuenta",
     disclaimer:
-      "Agentic Wellness AI es un programa de bienestar y acompañamiento. No diagnostica, trata ni previene enfermedades ni reemplaza la atención médica.",
+      "Vita by Antares es un programa de bienestar y acompañamiento. No diagnostica, trata ni previene enfermedades ni reemplaza la atención médica.",
     rights: "Todos los derechos reservados.",
     photos: "Fotografías: Unsplash.",
   },
@@ -168,9 +168,9 @@ const es = {
 type LandingContent = typeof es;
 
 const en: LandingContent = {
-  metaTitle: "Agentic Wellness AI | Your AI-powered wellness agent",
+  metaTitle: "Vita by Antares | Your AI-powered wellness agent",
   metaDescription:
-    "Agentic Wellness AI: an AI wellness agent that brings nutrition, exercise and adherence together in a daily plan, on your phone and your watch.",
+    "Vita by Antares: an AI wellness agent that brings nutrition, exercise and adherence together in a daily plan, on your phone and your watch.",
   skip: "Skip to content",
   nav: [
     { id: "agente", label: "AI agent" },
@@ -288,7 +288,7 @@ const en: LandingContent = {
     title: "Frequently asked questions",
     items: [
       {
-        q: "What is Agentic Wellness AI?",
+        q: "What is Vita by Antares?",
         a: "A wellness platform with an artificial intelligence agent that supports your nutrition, exercise, sleep and adherence from a mobile app.",
       },
       {
@@ -310,7 +310,7 @@ const en: LandingContent = {
     lead: "Choose your membership and get your first personalized plan.",
     whatsapp: "Message us on WhatsApp",
     imageAlt: "Woman with a smartwatch drinking water on a running track",
-    whatsappMessage: "Hi, I'd like to know more about Agentic Wellness AI.",
+    whatsappMessage: "Hi, I'd like to know more about Vita by Antares.",
   },
   footer: {
     tagline: "Artificial intelligence working for your wellbeing.",
@@ -319,7 +319,7 @@ const en: LandingContent = {
     patient: "Patient support",
     deleteAccount: "Delete account",
     disclaimer:
-      "Agentic Wellness AI is a wellbeing and support program. It does not diagnose, treat or prevent disease and does not replace medical care.",
+      "Vita by Antares is a wellbeing and support program. It does not diagnose, treat or prevent disease and does not replace medical care.",
     rights: "All rights reserved.",
     photos: "Photos: Unsplash.",
   },

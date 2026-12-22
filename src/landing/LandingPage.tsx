@@ -29,6 +29,7 @@ import { usePreferences } from "../i18n/usePreferences";
 import { ROUTES, navigate } from "../router";
 import { whatsappUrl } from "../config/contact";
 import { BrandMark } from "../components/BrandMark";
+import { BrandLockup } from "../components/BrandLockup";
 import { BRAND, landingContent } from "./content";
 import heroRunner from "../assets/aw/hero-runner.webp";
 import appHome from "../assets/aw/app-home.webp";
@@ -136,9 +137,7 @@ function Header({
       <nav className="aw-nav" aria-label={BRAND}>
         <a className="aw-logo" href="#top" aria-label={`${BRAND}, inicio`}>
           <BrandMark className="aw-logo-mark" />
-          <span>
-            Agentic Wellness <b>AI</b>
-          </span>
+          <BrandLockup />
         </a>
         <ul className="aw-nav-links" id="aw-menu">
           {c.nav.map((item) => (
@@ -740,9 +739,7 @@ function Footer({ c }: { c: Content }) {
         <div>
           <a className="aw-logo" href="#top">
             <BrandMark className="aw-logo-mark" />
-            <span>
-              Agentic Wellness <b>AI</b>
-            </span>
+            <BrandLockup />
           </a>
           <p className="aw-footer-tag">{c.footer.tagline}</p>
         </div>

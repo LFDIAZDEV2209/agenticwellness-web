@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { BrandMark } from "../components/BrandMark";
+import { BrandLockup } from "../components/BrandLockup";
 import { Icon } from "../components/Icon";
 import { usePreferences } from "../i18n/usePreferences";
 import { getPaidDemoSetup, postPaidDemo } from "../membership/paidActivationDemo";
@@ -411,7 +412,7 @@ export function ActivateMembershipPage() {
         <div className="container account-header-inner">
           <a className="account-brand" href={ROUTES.home}>
             <span className="brand-symbol"><BrandMark /></span>
-            <span>Agentic Wellness AI</span>
+            <BrandLockup />
           </a>
           <div className="account-controls">
             <button className="language-control" type="button" onClick={toggleLanguage} aria-label={c.language}>

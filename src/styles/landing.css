@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Landing Agentic Wellness AI (/)
+   Landing Vita by Antares (/)
    Lenguaje visual derivado de la app: superficies lavanda translúcidas,
    acento teal-océano (botón "Continuar mi plan"), índigo para énfasis y el
    orbe del agente como único elemento multicolor.
@@ -1584,7 +1584,7 @@
     display: grid;
   }
   .aw-logo > span {
-    display: inline;
+    display: inline-grid;
   }
   .aw-nav-links {
     position: absolute;

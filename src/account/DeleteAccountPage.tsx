@@ -4,6 +4,7 @@ import { contact, whatsappUrl } from "../config/contact";
 import { usePreferences } from "../i18n/usePreferences";
 import { Icon } from "../components/Icon";
 import { BrandMark } from "../components/BrandMark";
+import { BrandLockup } from "../components/BrandLockup";
 import { ROUTES } from "../router";
 import { accountContent } from "./content";
 import {
@@ -273,9 +274,7 @@ export function DeleteAccountPage() {
             <span className="brand-symbol">
               <BrandMark />
             </span>
-            <span>
-              Agentic Wellness AI
-            </span>
+            <BrandLockup />
           </a>
           <div className="account-controls">
             <button
