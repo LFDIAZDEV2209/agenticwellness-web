@@ -5,6 +5,7 @@ import { ROUTES, navigate } from "../router";
 import { whatsappUrl } from "../config/contact";
 import { Icon } from "../components/Icon";
 import { BrandMark } from "../components/BrandMark";
+import { BrandLockup } from "../components/BrandLockup";
 import { CHECKOUT_URL, PLANS, selectionReference, totalsOf, usd } from "./data";
 import type { PlanId } from "./data";
 import { membershipContent } from "./content";
@@ -1259,9 +1260,7 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
             <span className="brand-symbol">
               <BrandMark />
             </span>
-            <span>
-              Agentic Wellness <b className="brand-ai">AI</b>
-            </span>
+            <BrandLockup />
           </a>
           <div className="m-top-controls">
             <button
@@ -1331,7 +1330,7 @@ export function MembershipPage(_props: { checkoutToken?: CheckoutTokenArrival } 
       <footer className="m-foot">
         <div className="container m-foot-inner">
           <span>
-            © {new Date().getFullYear()} Agentic Wellness AI.{" "}
+            © {new Date().getFullYear()} Vita by Antares.{" "}
             {language === "en"
               ? "All rights reserved."
               : "Todos los derechos reservados."}

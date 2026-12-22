@@ -1,5 +1,5 @@
 export const mockCardNumber = "4242 4242 4242 4242";
-export const mockCardholder = "Agentic Wellness QA";
+export const mockCardholder = "Vita by Antares QA";
 
 export async function fillMockCard(page, cardNumber = mockCardNumber) {
   await page.locator("#m-card").fill(cardNumber);

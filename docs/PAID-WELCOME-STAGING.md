@@ -1,4 +1,4 @@
-# Prueba de bienvenida por correo de Agentic Wellness AI
+# Prueba de bienvenida por correo de Vita by Antares
 
 El checkout público simula el pago en el navegador y **no envía correos**.
 Para comprobar el correo, usa un build de staging con
@@ -29,8 +29,8 @@ En **Auth de staging**, configura lo siguiente:
   normalmente 587) y `Email__SmtpUseSsl=true`. Configura `Email__From` con el remitente
   verificado, y las credenciales SMTP en el gestor de secretos del backend.
   La web nunca recibe las credenciales SMTP.
-- `Email__FromName=Agentic Wellness AI` y
-  `Email__Transactional__Name=Agentic Wellness AI` para usar el nombre
+- `Email__FromName=Vita by Antares` y
+  `Email__Transactional__Name=Vita by Antares` para usar el nombre
   del sitio en el remitente y en el cuerpo.
 - `DataProtection__KeyRingPath` como anillo de claves persistente,
   compartido entre las réplicas de Auth del entorno.
@@ -46,8 +46,8 @@ pago simulado en producción.
    correo autorizado.
 2. **Revisa tu correo** confirma que Auth aceptó la compra y solicitó el
    envío. La prueba de entrega efectiva es encontrar el mensaje en el
-   buzón destinatario, con el asunto **Te damos la bienvenida a Agentic Wellness
-   AI** y el botón **Abrir la app**. Para un buzón externo, comprueba también
+   buzón destinatario, con el asunto **Te damos la bienvenida a Vita by
+   Antares** y el botón **Abrir la app**. Para un buzón externo, comprueba también
    spam o cuarentena si el relay aceptó el correo y no aparece en la bandeja.
 3. Conserva la pestaña del comprobante si necesitas reenviar. El reenvío
    usa la clave opaca de esa compra e invalida el enlace anterior.

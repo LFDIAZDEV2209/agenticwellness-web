@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { BrandMark } from "../components/BrandMark";
+import { BrandLockup } from "../components/BrandLockup";
 import { Icon } from "../components/Icon";
 import { usePreferences } from "../i18n/usePreferences";
 import { ROUTES } from "../router";
@@ -87,7 +88,7 @@ export function PaidWelcomeFallbackPage() {
         <div className="container account-header-inner">
           <a className="account-brand" href={ROUTES.home}>
             <span className="brand-symbol"><BrandMark /></span>
-            <span>Agentic Wellness <b className="brand-ai">AI</b></span>
+            <BrandLockup />
           </a>
           <div className="account-controls">
             <button className="language-control" type="button" onClick={toggleLanguage} aria-label={c.language}>

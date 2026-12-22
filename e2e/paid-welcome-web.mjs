@@ -140,7 +140,7 @@ try {
     testPage(listed, devices["Desktop Chrome"], async (page, external, mutations) => {
       await page.goto(listed + "/activate-membership" + fragment + "&lang=en");
       await expect(page.getByRole("heading", { name: "Open the app on your phone" })).toBeVisible();
-      await expect(page.getByRole("banner").getByText("Agentic Wellness AI", { exact: true })).toBeVisible();
+      await expect(page.getByRole("banner").getByText("Vita by Antares", { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Download on the App Store" })).toHaveAttribute("href", iosStore);
       await expect(page.getByRole("link", { name: "Get it on Google Play" })).toHaveAttribute("href", androidStore);
       assert.equal(new URL(page.url()).hash, "");
@@ -197,7 +197,7 @@ try {
         return route.fulfill({ headers, status: 404 });
       });
       await page.goto(listed + "/membresia");
-      await expect(page.getByRole("banner").getByText("Agentic Wellness AI", { exact: true })).toBeVisible();
+      await expect(page.getByRole("banner").getByText("Vita by Antares", { exact: true })).toBeVisible();
       await page.locator('label.m-plan:has(input[value="monthly"])').click();
       await page.getByRole("button", { name: "Continuar a la demostración" }).click();
       const card = page.getByRole("textbox", { name: "Número de tarjeta", exact: true });

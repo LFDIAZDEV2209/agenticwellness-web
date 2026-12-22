@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BrandMark } from "../components/BrandMark";
+import { BrandLockup } from "../components/BrandLockup";
 import { Icon } from "../components/Icon";
 import { usePreferences } from "../i18n/usePreferences";
 import { ROUTES } from "../router";
@@ -39,9 +40,7 @@ export function PatientChannelPage() {
             <span className="brand-symbol">
               <BrandMark />
             </span>
-            <span>
-              Agentic Wellness AI
-            </span>
+            <BrandLockup />
           </a>
           <div className="account-controls">
             <button

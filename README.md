@@ -1,4 +1,6 @@
-# Agentic Wellness AI
+# Vita by Antares
+
+Web pública de Vita by Antares (antes Agentic Wellness AI).
 
 React + TypeScript + Vite. Proyecto independiente; documentación original intacta en `docs/`. La landing no requiere API; la página `/eliminar-cuenta` usa el Auth Service del monorepo vía gateway (ver `.env.example`).
 
