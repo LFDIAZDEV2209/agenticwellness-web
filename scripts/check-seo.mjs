@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 const ORIGIN = "https://vita.agenticwellness.ai";
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 const LEGACY = /coppadresd/i;
+const CONTACT_EMAIL = "info@coppadresd.com";
 const ALLOWED_LD_TYPES = new Set(["Organization", "WebSite"]);
 const REQUIRED_ROUTES = ["/", "/membresia", "/atencion-al-usuario"];
 
@@ -150,7 +151,8 @@ if (existsSync(DIST)) {
   for (const file of walk(DIST)) {
     const rel = relative(DIST, file).replaceAll("\\", "/");
     if (!/\.(html|xml|txt|json|webmanifest|js|css)$/i.test(rel)) continue;
-    const content = readFileSync(file, "utf8");
+    // El correo de contacto publicado en la política de privacidad sigue en ese dominio.
+    const content = readFileSync(file, "utf8").replaceAll(CONTACT_EMAIL, "");
     const hits = content.match(new RegExp(LEGACY.source, "gi"))?.length ?? 0;
     if (hits > 0) fail(`Marca retirada en ${rel}: ${hits} referencia(s)`);
   }
