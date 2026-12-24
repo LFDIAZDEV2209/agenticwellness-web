@@ -1614,13 +1614,13 @@ export function MembershipPage({
               e.preventDefault();
               navigate(ROUTES.home);
             }}
-            aria-label={`Agentic Wellness AI, ${c.home.toLowerCase()}`}
+            aria-label={`Vita by Antares, ${c.home.toLowerCase()}`}
           >
             <span className="brand-symbol">
               <BrandMark />
             </span>
             <span>
-              Agentic Wellness <b className="brand-ai">AI</b>
+              Vita <b className="brand-ai">by Antares</b>
             </span>
           </a>
           <div className="m-top-controls">
@@ -1715,7 +1715,7 @@ export function MembershipPage({
       <footer className="m-foot">
         <div className="container m-foot-inner">
           <span>
-            © {new Date().getFullYear()} Agentic Wellness AI.{" "}
+            © {new Date().getFullYear()} Vita by Antares.{" "}
             {language === "en"
               ? "All rights reserved."
               : "Todos los derechos reservados."}
