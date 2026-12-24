@@ -14,6 +14,11 @@ export const ROUTES = {
   userSupport: "/atencion-al-usuario",
 } as const;
 
+/** Política de privacidad: página estática bilingüe (`public/privacy.html`). */
+export function privacyUrl(language: "es" | "en"): string {
+  return language === "en" ? "/privacy.html#en" : "/privacy.html";
+}
+
 /** URL anterior de atención al usuario: sigue declarada en enlaces ya publicados. */
 const LEGACY_USER_SUPPORT_PATH = "/atencion-al-paciente";
 

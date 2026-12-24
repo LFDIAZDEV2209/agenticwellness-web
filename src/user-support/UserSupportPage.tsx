@@ -13,7 +13,7 @@ import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
 import { contact, whatsappUrl } from "../config/contact";
 import { usePreferences } from "../i18n/usePreferences";
-import { ROUTES } from "../router";
+import { ROUTES, privacyUrl } from "../router";
 import { usePageMeta } from "../seo/usePageMeta";
 import { userSupportContent } from "./content";
 import type { UserSupportContent } from "./content";
@@ -57,6 +57,9 @@ export function UserSupportPage() {
           <Commitments c={c} />
           <footer className="support-footer">
             <p>{c.legal}</p>
+            <a className="support-link" href={privacyUrl(language)}>
+              {c.privacyPolicy}
+            </a>
             <a className="support-link" href={ROUTES.home}>
               {c.back}
             </a>

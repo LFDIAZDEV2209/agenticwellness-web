@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { FormEvent, ReactNode } from "react";
 import { usePreferences } from "../i18n/usePreferences";
-import { ROUTES, navigate } from "../router";
+import { ROUTES, navigate, privacyUrl } from "../router";
 import { usePageMeta } from "../seo/usePageMeta";
 import { whatsappUrl } from "../config/contact";
 import { Icon } from "../components/Icon";
@@ -1720,6 +1720,9 @@ export function MembershipPage({
               ? "All rights reserved."
               : "Todos los derechos reservados."}
           </span>
+          <a href={privacyUrl(language)}>
+            {language === "en" ? "Privacy policy" : "Política de privacidad"}
+          </a>
           <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer">
             WhatsApp · +1 (954) 682-2141
           </a>

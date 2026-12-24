@@ -165,6 +165,7 @@ const es = {
     product: "Producto",
     support: "Soporte",
     userSupport: "Atención al usuario",
+    privacy: "Política de privacidad",
     deleteAccount: "Eliminar cuenta",
     disclaimer:
       "Agentic Wellness AI es un programa de bienestar y acompañamiento. No diagnostica, trata ni previene enfermedades ni reemplaza la atención médica.",
@@ -333,6 +334,7 @@ const en: LandingContent = {
     product: "Product",
     support: "Support",
     userSupport: "User support",
+    privacy: "Privacy policy",
     deleteAccount: "Delete account",
     disclaimer:
       "Agentic Wellness AI is a wellbeing and support program. It does not diagnose, treat or prevent disease and does not replace medical care.",

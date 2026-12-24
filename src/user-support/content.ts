@@ -63,6 +63,7 @@ const es = {
   },
   legal:
     "Canal oficial del programa Agentic Wellness AI. Titular de la cuenta de WhatsApp Business: Fya Tech SAS. Este sitio y el canal se rigen por las políticas de WhatsApp Business y por nuestras políticas de privacidad.",
+  privacyPolicy: "Política de privacidad",
   back: "Volver al inicio",
 };
 
@@ -124,6 +125,7 @@ const en: UserSupportContent = {
   },
   legal:
     "Official channel of the Agentic Wellness AI program. WhatsApp Business account holder: Fya Tech SAS. This site and the channel follow the WhatsApp Business policies and our privacy policies.",
+  privacyPolicy: "Privacy policy",
   back: "Back to home",
 };
 
