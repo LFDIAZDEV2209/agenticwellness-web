@@ -135,8 +135,8 @@ function Hero({ c }: { c: UserSupportContent }) {
         </div>
         <img
           className="support-pearl"
-          src="/media/vita-pearl-v1-640.webp"
-          srcSet="/media/vita-pearl-v1-480.webp 480w, /media/vita-pearl-v1-640.webp 640w"
+          src="/media/vita-v2-640.webp"
+          srcSet="/media/vita-v2-480.webp 480w, /media/vita-v2-640.webp 640w"
           sizes="(min-width: 860px) 380px, 150px"
           width={640}
           height={640}

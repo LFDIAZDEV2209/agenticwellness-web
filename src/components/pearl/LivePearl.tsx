@@ -14,10 +14,10 @@ export interface LivePearlHandle {
 }
 
 /** Póster estático: respaldo inmediato sin Canvas 2D y mientras el lienzo arranca. */
-export const PEARL_POSTER = "/media/vita-pearl-v1-640.webp";
+export const PEARL_POSTER = "/media/vita-v2-640.webp";
 /** Debe coincidir con data-hero-srcset/sizes de index.html (preload de la home). */
 const PEARL_POSTER_SRCSET =
-  "/media/vita-pearl-v1-480.webp 480w, /media/vita-pearl-v1-640.webp 640w";
+  "/media/vita-v2-480.webp 480w, /media/vita-v2-640.webp 640w";
 const PEARL_POSTER_SIZES = "(min-width: 901px) 600px, 86vw";
 
 const LAYOUT: PearlLayout = { radius: 0.3, centerY: 0.5, faceScale: 1.1 };
