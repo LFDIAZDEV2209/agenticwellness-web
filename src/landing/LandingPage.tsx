@@ -35,6 +35,8 @@ import heroRunner from "../assets/aw/hero-runner.webp";
 import appHome from "../assets/aw/app-home.webp";
 import appPlan from "../assets/aw/app-plan.webp";
 import appProtocol from "../assets/aw/app-protocol.webp";
+import vitaBody from "../assets/vita/vita-body.webp";
+import vitaEyes from "../assets/vita/vita-eyes.webp";
 import nutritionImg from "../assets/aw/nutrition-bowl.webp";
 import workoutImg from "../assets/aw/workout-home.webp";
 import sleepImg from "../assets/aw/sleep.webp";
@@ -200,18 +202,15 @@ function Header({
 }
 
 /* ------------------------------------------------------------------ */
-/* Orbe del agente (avatar animado)                                    */
+/* Vita, el Bubble Buddy (parpadea)                                     */
 /* ------------------------------------------------------------------ */
 
 function AgentOrb({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   return (
     <span className={`aw-orb aw-orb-${size}`} aria-hidden="true">
       <span className="aw-orb-glow" />
-      <span className="aw-orb-ring" />
-      <span className="aw-orb-core">
-        <span className="aw-orb-eye" />
-        <span className="aw-orb-eye" />
-      </span>
+      <img className="aw-orb-layer" src={vitaBody} alt="" draggable={false} />
+      <img className="aw-orb-layer aw-orb-eyes" src={vitaEyes} alt="" draggable={false} />
     </span>
   );
 }

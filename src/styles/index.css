@@ -264,7 +264,8 @@ p {
   border-radius: 50% 50% 44% 44%;
   transform: rotate(12deg);
 }
-.brand-symbol svg {
+.brand-symbol img {
+  object-fit: contain;
   width: 23px;
   height: 33px;
   transform: rotate(-12deg);
@@ -2128,7 +2129,7 @@ h1 em {
     width: 32px;
     height: 36px;
   }
-  .brand-symbol svg {
+  .brand-symbol img {
     width: 20px;
     height: 28px;
   }

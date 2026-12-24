@@ -54,7 +54,7 @@ Para probar el reintento por separado, inicia la API con
 - `src/sections/`: contenido institucional anterior, conservado exclusivamente en Copp Adresd.
 - `src/i18n/`: traducciones institucionales, áreas y preferencias persistentes.
 - `src/components/BrandMark.tsx`: reconstrucción SVG del símbolo de las referencias. Fondo transparente e identificador de degradado único por instancia.
-- `public/logo-symbol.svg`: símbolo SVG reutilizable; `public/favicon.svg`: misma geometría para favicon.
+- `src/assets/vita/`: Vita, el Bubble Buddy (imagen completa y capas para el parpadeo); `public/favicon.ico`, `favicon-32.png` y `apple-icon.png`: iconos. Se generan en el repositorio de la app con `scripts/brand/build_vita_buddy.py`.
 - `src/styles/index.css`: componentes institucionales existentes.
 - `src/styles/programs.css`: identidad oficial, temas, programas y adaptaciones responsive; se importa después de la base.
 - `src/config/contact.ts`: WhatsApp confirmado, +1 (954) 682-2141.
