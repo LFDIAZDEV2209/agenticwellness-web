@@ -321,6 +321,9 @@
 .support-footer p {
   max-width: 90ch;
 }
+.support-footer .support-link {
+  margin-right: 24px;
+}
 
 @media (min-width: 640px) {
   .support-uses {

@@ -10,7 +10,8 @@ import { m, useInView } from "motion/react";
 import { BrandMark } from "../components/BrandMark";
 import { LivePearl } from "../components/pearl/LivePearl";
 import { whatsappUrl } from "../config/contact";
-import { ROUTES } from "../router";
+import { usePreferences } from "../i18n/usePreferences";
+import { ROUTES, privacyUrl } from "../router";
 import { BRAND } from "./content";
 import { KineticTitle, Reveal, spaLink } from "./shared";
 import type { Content } from "./shared";
@@ -107,6 +108,7 @@ export function FinalCta({ c }: { c: Content }) {
 }
 
 export function Footer({ c }: { c: Content }) {
+  const { language } = usePreferences();
   return (
     <footer className="aw-footer">
       <div className="aw-footer-grid">
@@ -144,6 +146,9 @@ export function Footer({ c }: { c: Content }) {
               >
                 {c.footer.userSupport}
               </a>
+            </li>
+            <li>
+              <a href={privacyUrl(language)}>{c.footer.privacy}</a>
             </li>
             <li>
               <a
