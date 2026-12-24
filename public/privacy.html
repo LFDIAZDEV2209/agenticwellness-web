@@ -49,20 +49,30 @@
   <tr><th>Categoría</th><th>Datos</th><th>Para qué</th></tr>
   <tr><td><b>Datos de contacto</b></td><td>Nombre, correo electrónico, número de teléfono y datos de tus contactos de emergencia</td><td>Crear y operar tu cuenta, contactarte y avisar a tus contactos en una emergencia (SOS)</td></tr>
   <tr><td><b>Salud y forma física</b></td><td>Peso, medidas, signos vitales (frecuencia cardíaca, oxígeno en sangre, presión arterial, glucosa, temperatura), sueño, pasos, actividad, comidas registradas, medicamentos y suplementos, síntomas, cuestionarios de bienestar y resultados de laboratorio que decidas compartir</td><td>Mostrar tu progreso, personalizar tu plan y darle seguimiento</td></tr>
-  <tr><td><b>Ubicación</b></td><td>Ubicación exacta solo al activar SOS; ubicación aproximada para mostrar el número de emergencias local</td><td>Función SOS. Nunca en segundo plano ni para publicidad</td></tr>
+  <tr><td><b>Ubicación</b></td><td>Ubicación exacta al activar SOS. En la pantalla de inicio, si la activas, tu posición se usa para mostrar el nombre del lugar y el número de emergencias local</td><td>Función SOS y pantalla de inicio. Nunca en segundo plano ni para publicidad</td></tr>
   <tr><td><b>Fotos, audio y contenido</b></td><td>Fotos de comidas o de exámenes que elijas analizar, foto de perfil, publicaciones y comentarios en la Comunidad, y audio cuando usas la voz de Vita</td><td>Registro nutricional, funciones de IA y funciones sociales de la app</td></tr>
   <tr><td><b>Conversaciones con la IA</b></td><td>Mensajes que envías a Vita y sus respuestas</td><td>Responderte y guardar tu historial, que puedes borrar</td></tr>
+  <tr><td><b>Reportes de respuestas de la IA</b></td><td>La respuesta que reportas, el motivo, tu comentario, si fue por texto o voz y la fecha, vinculados a tu cuenta</td><td>Revisar la seguridad de las respuestas. Se conservan hasta que elimines tu cuenta</td></tr>
   <tr><td><b>Identificadores</b></td><td>ID de usuario y token de notificaciones push</td><td>Iniciar sesión, sincronizar tus datos y enviarte recordatorios</td></tr>
   <tr><td><b>Diagnóstico técnico</b></td><td>Registros técnicos de solicitudes y errores del servicio, que pueden vincularse a tu cuenta</td><td>Detectar fallos, mantener la seguridad y darte soporte</td></tr>
 </table>
 
 <h2>1.1 Apple Health y Health Connect</h2>
 <p>El acceso es opcional y de solo lectura. Si lo autorizas, la app lee de Apple Health (iPhone) o Health Connect (Android) datos como pasos, distancia, energía activa, frecuencia cardíaca, sueño, peso, presión arterial, oxígeno en sangre, temperatura y glucosa. Puedes seguir registrando tus datos a mano.</p>
-<p>Usamos estos datos para mostrarlos en Vitales y en tu progreso. Si además aceptas la privacidad de IA, Vita puede usar pasos, distancia, energía activa y sueño para personalizar sus respuestas, a través de los proveedores de IA de la sección 4. La app no escribe en Salud ni en Health Connect. Estos datos no se usan para publicidad, no se venden y no se guardan en iCloud.</p>
+<p>Usamos estos datos para mostrarlos en Vitales y en tu progreso. Si autorizas la sincronización, se guardan en nuestros servidores: en iPhone, frecuencia cardíaca, presión arterial, oxígeno en sangre, temperatura, glucosa, peso, pasos y sueño; en Android, pasos, distancia, energía activa y sueño. Si además aceptas la privacidad de IA, Vita puede usar los datos de tu registro, incluidos tus signos vitales, para responderte por texto o por voz. La app no escribe en Salud ni en Health Connect. Estos datos no se usan para publicidad, no se venden y no se guardan en iCloud.</p>
 <p>Puedes retirar el permiso en Salud → perfil → Apps → Vita (Agentic Wellness AI), o en Health Connect → Permisos de aplicaciones. Al retirarlo se detienen las nuevas lecturas.</p>
 
 <h2>1.2 Dispositivos Bluetooth</h2>
 <p>Si conectas un reloj o anillo compatible, la app lee sus mediciones por Bluetooth. Son estimaciones de dispositivos de bienestar, no de dispositivos médicos, y no reemplazan una evaluación profesional.</p>
+
+<h2>1.3 Qué puede consultar Vita</h2>
+<p>Si aceptas la privacidad de IA, y según lo que preguntes, Vita puede consultar tu perfil, signos vitales, medicamentos, resultados de cuestionarios, plan de nutrición y documentos. Por voz, ElevenLabs procesa tu audio y genera la voz de las respuestas, que pueden mencionar datos de tu salud.</p>
+
+<h2>1.4 SOS y contactos de emergencia</h2>
+<p>Al activar SOS, tus contactos de emergencia reciben tu nombre, tu ubicación y un enlace al mapa por mensaje de texto, llamada, correo o WhatsApp, según lo disponible.</p>
+
+<h2>1.5 WhatsApp</h2>
+<p>Si vinculas tu WhatsApp, tus mensajes con Vita y sus respuestas pasan por Meta. Los avisos pueden incluir el nombre de un medicamento. Puedes desvincular tu número cuando quieras.</p>
 
 <h2>2. Cómo usamos tus datos</h2>
 <ul>
@@ -77,7 +87,7 @@
 <p>Tus datos se procesan y almacenan en la infraestructura de Vita by Antares en Amazon Web Services (AWS), en Estados Unidos. La comunicación viaja cifrada (HTTPS).</p>
 
 <h2>4. Proveedores de servicio</h2>
-<p>Trabajamos con proveedores que procesan datos por cuenta de Vita by Antares y solo para prestar el servicio: Amazon Web Services (infraestructura y almacenamiento), Anthropic y OpenAI (procesamiento de texto y análisis de imágenes para las funciones de IA), ElevenLabs (voz del asistente), y Apple y Google Firebase (notificaciones push). A los proveedores de IA enviamos solo el contexto necesario para responderte; no les enviamos tu documento, correo ni teléfono. Nunca compartimos datos para publicidad.</p>
+<p>Trabajamos con estos proveedores solo para prestar el servicio: Amazon Web Services (infraestructura, almacenamiento y direcciones para SOS); Anthropic y OpenAI (texto e imágenes para las funciones de IA); ElevenLabs (voz del asistente); Apple y Google Firebase (notificaciones push); Twilio (mensajes de texto y llamadas de SOS); Meta (WhatsApp, si vinculas tu número o para avisos de SOS); Microsoft (envío de correos); Apple (nombre del lugar en iPhone, con tu posición a unos 10 metros) y BigDataCloud (nombre de la ciudad en Android, con tu posición aproximada a cerca de 1 kilómetro). A los proveedores de IA enviamos solo el contexto necesario para responderte; no les enviamos tu documento, correo ni teléfono. Nunca compartimos datos para publicidad.</p>
 
 <h2>5. Retención y eliminación</h2>
 <p>Conservamos tus datos mientras tu cuenta esté activa. Puedes <b>eliminar tu cuenta</b> desde la app (Perfil → Eliminar cuenta) o escribiendo a <a href="mailto:info@coppadresd.com">info@coppadresd.com</a>. Los datos de cuenta, salud y bienestar se eliminan o desidentifican dentro de los 90 días siguientes, salvo cuando la ley exija conservarlos más tiempo. Puedes borrar tus conversaciones con Vita en cualquier momento.</p>
@@ -118,20 +128,30 @@ Soporte: <a href="/support.html">Página de soporte</a></p>
   <tr><th>Category</th><th>Data</th><th>Purpose</th></tr>
   <tr><td><b>Contact info</b></td><td>Name, email, phone number and your emergency contacts’ details</td><td>Create and operate your account, contact you and alert your contacts in an emergency (SOS)</td></tr>
   <tr><td><b>Health &amp; fitness</b></td><td>Weight, body measurements, vitals (heart rate, blood oxygen, blood pressure, glucose, temperature), sleep, steps, activity, logged meals, medications and supplements, symptoms, wellness questionnaires and lab results you choose to share</td><td>Show your progress, personalize your plan and follow up on it</td></tr>
-  <tr><td><b>Location</b></td><td>Precise location only when you trigger SOS; approximate location to show your local emergency number</td><td>SOS feature. Never in the background, never for advertising</td></tr>
+  <tr><td><b>Location</b></td><td>Precise location when you trigger SOS. On the home screen, if you turn it on, your position is used to show the place name and your local emergency number</td><td>SOS feature and home screen. Never in the background, never for advertising</td></tr>
   <tr><td><b>Photos, audio &amp; content</b></td><td>Meal or lab photos you choose to analyze, profile photo, Community posts and comments, and audio when you use Vita’s voice</td><td>Nutrition logging, AI features and social features</td></tr>
   <tr><td><b>AI conversations</b></td><td>Messages you send to Vita and its replies</td><td>Answer you and keep your history, which you can delete</td></tr>
+  <tr><td><b>AI reply reports</b></td><td>The reply you report, the reason, your comment, whether it was text or voice, and the date, linked to your account</td><td>Review the safety of replies. Kept until you delete your account</td></tr>
   <tr><td><b>Identifiers</b></td><td>User ID and push notification token</td><td>Sign-in, data sync and reminders</td></tr>
   <tr><td><b>Technical diagnostics</b></td><td>Technical request and service error logs, which may be linked to your account</td><td>Identify errors, maintain security and provide support</td></tr>
 </table>
 
 <h2>1.1 Apple Health and Health Connect</h2>
 <p>Access is optional and read-only. If you allow it, the app reads data such as steps, distance, active energy, heart rate, sleep, weight, blood pressure, blood oxygen, temperature and glucose from Apple Health (iPhone) or Health Connect (Android). You can keep logging data manually.</p>
-<p>We use this data to show it in Vitals and in your progress. If you also accept AI privacy, Vita may use steps, distance, active energy and sleep to personalize its answers, through the AI providers listed in section 4. The app does not write to Health or Health Connect. We do not use this data for advertising, sell it, or store it in iCloud.</p>
+<p>We use this data to show it in Vitals and in your progress. If you allow syncing, it is stored on our servers: on iPhone, heart rate, blood pressure, blood oxygen, temperature, glucose, weight, steps and sleep; on Android, steps, distance, active energy and sleep. If you also accept AI privacy, Vita may use the data in your record, including your vital signs, to answer you by text or voice. The app does not write to Health or Health Connect. We do not use this data for advertising, sell it, or store it in iCloud.</p>
 <p>You can revoke access in Health → profile → Apps → Vita (Agentic Wellness AI), or in Health Connect → App permissions. Revoking stops new reads.</p>
 
 <h2>1.2 Bluetooth devices</h2>
 <p>If you connect a compatible watch or ring, the app reads its measurements over Bluetooth. These are estimates from wellness devices, not medical devices, and do not replace a professional evaluation.</p>
+
+<h2>1.3 What Vita can look up</h2>
+<p>If you accept AI privacy, and depending on what you ask, Vita can look up your profile, vital signs, medications, questionnaire results, nutrition plan and documents. In voice mode, ElevenLabs processes your audio and generates the spoken replies, which may mention your health data.</p>
+
+<h2>1.4 SOS and emergency contacts</h2>
+<p>When you trigger SOS, your emergency contacts receive your name, location and a map link by text message, phone call, email or WhatsApp, as available.</p>
+
+<h2>1.5 WhatsApp</h2>
+<p>If you link your WhatsApp, your messages with Vita and its replies pass through Meta. Reminders may include a medication name. You can unlink your number at any time.</p>
 
 <h2>2. How we use your data</h2>
 <ul>
@@ -146,7 +166,7 @@ Soporte: <a href="/support.html">Página de soporte</a></p>
 <p>Your data is processed and stored on Vita by Antares infrastructure at Amazon Web Services (AWS) in the United States. Communication is encrypted (HTTPS).</p>
 
 <h2>4. Service providers</h2>
-<p>We work with providers that process data on behalf of Vita by Antares and only to provide the service: Amazon Web Services (infrastructure and storage), Anthropic and OpenAI (text processing and image analysis for AI features), ElevenLabs (assistant voice), and Apple and Google Firebase (push notifications). We send AI providers only the context needed to answer you; we do not send them your ID document, email or phone number. We never share data for advertising.</p>
+<p>We work with these providers only to provide the service: Amazon Web Services (infrastructure, storage and SOS addresses); Anthropic and OpenAI (text and images for AI features); ElevenLabs (assistant voice); Apple and Google Firebase (push notifications); Twilio (SOS text messages and calls); Meta (WhatsApp, if you link your number or for SOS alerts); Microsoft (sending email); Apple (place name on iPhone, with your position to about 10 meters) and BigDataCloud (city name on Android, with your position to about 1 kilometer). We send AI providers only the context needed to answer you; we do not send them your ID document, email or phone number. We never share data for advertising.</p>
 
 <h2>5. Retention and deletion</h2>
 <p>We keep your data while your account is active. You can <b>delete your account</b> in the app (Profile → Delete account) or by writing to <a href="mailto:info@coppadresd.com">info@coppadresd.com</a>. Account, health and wellness data is deleted or de-identified within 90 days, except where the law requires longer retention. You can delete your conversations with Vita at any time.</p>
