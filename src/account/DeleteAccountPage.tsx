@@ -278,7 +278,7 @@ export function DeleteAccountPage() {
               <BrandMark />
             </span>
             <span>
-              Agentic Wellness <b className="brand-ai">AI</b>
+              Vita <b className="brand-ai">by Antares</b>
             </span>
           </a>
           <div className="account-controls">
